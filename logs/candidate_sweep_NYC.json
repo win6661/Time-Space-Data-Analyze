@@ -1,0 +1,122 @@
+[
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 20,
+    "n_repeat": 10,
+    "n_spatial": 7,
+    "pop_n": 20,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.4633,
+    "size_mean": 20.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 50,
+    "n_repeat": 25,
+    "n_spatial": 17,
+    "pop_n": 50,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.5742,
+    "size_mean": 50.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 100,
+    "n_repeat": 50,
+    "n_spatial": 33,
+    "pop_n": 100,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.6406,
+    "size_mean": 100.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 200,
+    "n_repeat": 100,
+    "n_spatial": 67,
+    "pop_n": 200,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.6895,
+    "size_mean": 200.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 300,
+    "n_repeat": 150,
+    "n_spatial": 100,
+    "pop_n": 200,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.7052,
+    "size_mean": 298.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 500,
+    "n_repeat": 250,
+    "n_spatial": 167,
+    "pop_n": 200,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.7195,
+    "size_mean": 409.0
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 300,
+    "n_repeat": 300,
+    "n_spatial": 0,
+    "pop_n": 0,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.6215,
+    "size_mean": 79.6
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 300,
+    "n_repeat": 150,
+    "n_spatial": 150,
+    "pop_n": 0,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.6933,
+    "size_mean": 202.8
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 300,
+    "n_repeat": 150,
+    "n_spatial": 0,
+    "pop_n": 150,
+    "radius": 1.5,
+    "n": 32156,
+    "candidate_recall": 0.6408,
+    "size_mean": 220.4
+  },
+  {
+    "city": "NYC",
+    "split": "val",
+    "K": 300,
+    "n_repeat": 150,
+    "n_spatial": 100,
+    "pop_n": 200,
+    "radius": 3.0,
+    "n": 32156,
+    "candidate_recall": 0.7079,
+    "size_mean": 299.7
+  }
+]

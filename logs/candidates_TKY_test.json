@@ -1,0 +1,10 @@
+{
+  "city": "TKY",
+  "split": "test",
+  "instances": 82270,
+  "K": 300,
+  "candidate_recall": 0.7772,
+  "size_mean": 299.9,
+  "size_p95": 300.0,
+  "size_max": 300
+}

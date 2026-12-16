@@ -1,0 +1,40 @@
+{
+  "city": "TKY",
+  "ablation": [
+    {
+      "n": 6227,
+      "top1": 0.1935,
+      "recall_at_10": 0.6181,
+      "variant": "freq",
+      "n_feats": 3
+    },
+    {
+      "n": 6227,
+      "top1": 0.1866,
+      "recall_at_10": 0.5855,
+      "variant": "freq+recency",
+      "n_feats": 5
+    },
+    {
+      "n": 6227,
+      "top1": 0.1962,
+      "recall_at_10": 0.599,
+      "variant": "freq+recency+temporal",
+      "n_feats": 8
+    },
+    {
+      "n": 6227,
+      "top1": 0.1958,
+      "recall_at_10": 0.6123,
+      "variant": "freq+recency+temporal+spatial",
+      "n_feats": 9
+    },
+    {
+      "n": 6227,
+      "top1": 0.1974,
+      "recall_at_10": 0.618,
+      "variant": "all (V1 features)",
+      "n_feats": 11
+    }
+  ]
+}
