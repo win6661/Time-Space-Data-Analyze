@@ -1,0 +1,10 @@
+{
+  "city": "NYC",
+  "split": "val",
+  "instances": 32156,
+  "K": 300,
+  "candidate_recall": 0.7019,
+  "size_mean": 298.0,
+  "size_p95": 300.0,
+  "size_max": 300
+}

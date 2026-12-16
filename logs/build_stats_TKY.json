@@ -1,0 +1,33 @@
+{
+  "raw_rows": 573703,
+  "missing": {},
+  "bad_timestamp": 0,
+  "out_of_bbox": 0,
+  "bad_coords": 0,
+  "exact_duplicates": 577,
+  "consecutive_same_venue_collapsed": 1389,
+  "clean_rows": 571737,
+  "users": 2293,
+  "venues": 61858,
+  "categories": 385,
+  "time_min": "2012-04-03 18:17:18+00:00",
+  "time_max": "2013-02-16 02:35:29+00:00",
+  "span_days": 318.34596064814815,
+  "train_end": "2012-11-15 22:33:11+00:00",
+  "val_end": "2012-12-28 09:53:14+00:00",
+  "min_train_checkins": 5,
+  "users_total": 2293,
+  "users_valid": 2261,
+  "checkins_of_valid_users": 566539,
+  "instances": {
+    "train": 393422,
+    "val": 84064,
+    "test": 82270
+  },
+  "skipped_short_history": 6783,
+  "hist_cap": 30,
+  "train_file_rows": 393422,
+  "val_file_rows": 84064,
+  "test_file_rows": 82270,
+  "processed_bytes": 61557551
+}

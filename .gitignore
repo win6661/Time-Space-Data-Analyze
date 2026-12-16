@@ -1,0 +1,17 @@
+# 原始数据与解压后的全量 CSV 太大，不随仓库分发；已提供 .csv.gz
+data/raw/
+data/final/*.csv
+nohup.out
+logs/*.out
+# 可由脚本重建的大文件
+outputs/candidates/*.npz
+outputs/v1_predictions*.csv
+outputs/v1_ranks_*.csv
+data/splits/
+data/processed/
+data/processed_unfiltered/
+CON
+__pycache__/
+*.pyc
+logs/*.log
+logs/*.err
