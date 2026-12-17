@@ -39,30 +39,37 @@ def main():
     log(f"start {out} have={have} expected={expected} urls={len(urls)}")
     i = 0
     while time.time() < deadline and have < expected:
+        before = have
         url = urls[i % len(urls)]
         headers = dict(UA)
         headers["Range"] = f"bytes={have}-"
         t0 = time.time()
         try:
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=20) as r, open(out, "ab") as f:
-                while True:
-                    chunk = r.read(1 << 20)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    have += len(chunk)
-                    if time.time() - t0 > 600:
-                        break
+            with urllib.request.urlopen(req, timeout=20) as r:
+                status = getattr(r, "status", None)
+                if have and status != 206:
+                    # A server that ignores Range would make us append a
+                    # second full copy.  Restart cleanly instead.
+                    log("server ignored Range; restarting from byte 0")
+                    have = 0
+                with open(out, "ab" if have else "wb") as f:
+                    while True:
+                        chunk = r.read(1 << 20)
+                        if not chunk:
+                            break
+                        f.write(chunk)
+                        have += len(chunk)
+                        if time.time() - t0 > 600:
+                            break
         except Exception as e:  # noqa: BLE001
             log(f"drop at {have} ({type(e).__name__}: {str(e)[:50]}) via {url.split('/')[2]}")
         got = os.path.getsize(out) if os.path.exists(out) else 0
-        if got > have:
-            have = got
+        have = got
         if have >= expected:
             break
         # always rotate mirror after any failed/aborted attempt
-        if got <= have:
+        if got <= before:
             i += 1
         time.sleep(0.5)
     log(f"end {out} size={os.path.getsize(out) if os.path.exists(out) else 0}/{expected}")

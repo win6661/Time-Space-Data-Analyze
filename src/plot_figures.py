@@ -101,8 +101,8 @@ def fig_bucket():
         for m, c in zip(methods, ("#E9C46A", "#2A9D8F", "#264653")):
             s = sub[sub.method == m].set_index("bucket").reindex(["cold", "warm", "hot"])
             ax.plot(s.index, s["recall_at_5"], "o-", color=c, label=m)
-        ax.set_title(f"{city}：按用户活跃度分桶的 Recall@5")
-        ax.set_xlabel("用户活跃度（cold=低频, hot=高频）")
+        ax.set_title(f"{city}：按训练窗口活跃度分桶的 Recall@5")
+        ax.set_xlabel("训练窗口活跃度（cold=低频, hot=高频）")
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)
     axes[0].set_ylabel("Recall@5")
@@ -130,7 +130,7 @@ def fig_ablation():
             ax.bar(x + (i - 0.5) * 0.36, s["top1"], 0.36, label=city)
     ax.set_xticks(x)
     ax.set_xticklabels([v.replace("+", "+\n") for v in variants], fontsize=8)
-    ax.set_ylabel("Top-1（val 抽样）")
+    ax.set_ylabel("Top-1（val 抽样，全部实例）")
     ax.set_title("特征组消融：逐步加入特征组的 Top-1")
     ax.grid(axis="y", alpha=0.3)
     ax.legend()
@@ -144,8 +144,9 @@ def fig_candidate():
     if not os.path.exists(p):
         return
     rows = json.load(open(p, encoding="utf-8"))
-    sweep = [r for r in rows if r["n_repeat"] == r["K"] // 2]
-    strat = [r for r in rows if r["n_repeat"] != r["K"] // 2]
+    sweep = [r for r in rows if r["n_repeat"] == r["K"] // 2
+             and r.get("radius") == 1.5]
+    strat = [r for r in rows if r not in sweep]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
     ax = axes[0]
     K = [r["K"] for r in sweep]

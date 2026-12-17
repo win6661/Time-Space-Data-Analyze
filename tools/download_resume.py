@@ -32,7 +32,12 @@ def download(url, out, expected=None, max_rounds=400):
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as r:
-                with open(out, "ab") as f:
+                status = getattr(r, "status", None)
+                if have and status != 206:
+                    # The server ignored Range; appending would duplicate data.
+                    print("server ignored Range; restarting from byte 0", flush=True)
+                    have = 0
+                with open(out, "ab" if have else "wb") as f:
                     while True:
                         chunk = r.read(1 << 20)
                         if not chunk:

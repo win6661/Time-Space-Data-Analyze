@@ -5,8 +5,12 @@ nohup.out
 logs/*.out
 # 可由脚本重建的大文件
 outputs/candidates/*.npz
+outputs/candidates/*_test.csv
+outputs/candidates/*_train.csv
+outputs/candidates/*_val.csv
 outputs/v1_predictions*.csv
 outputs/v1_ranks_*.csv
+outputs/cache/
 data/splits/
 data/processed/
 data/processed_unfiltered/

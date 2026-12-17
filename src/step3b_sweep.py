@@ -16,7 +16,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from poi_common import PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex, epoch_s, save_json  # noqa: E402
+from poi_common import (PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex, epoch_s,  # noqa: E402
+                        haversine_km, save_json)
 
 DAY = 86400
 
@@ -47,7 +48,8 @@ def recall_for(city: str, split: str, K: int, n_repeat: int, n_spatial: int,
     tops = np.zeros((n_days + 1, max(pop_n, 1)), np.int32)
     cur = 0
     for day in range(n_days + 1):
-        while cur < len(order) and dday[cur] <= day:
+        # Strictly earlier days: the v1.1 leak fix must also apply to the sweep.
+        while cur < len(order) and dday[cur] < day:
             cum[vord[cur]] += 1
             cur += 1
         nz = np.flatnonzero(cum)
@@ -67,15 +69,17 @@ def recall_for(city: str, split: str, K: int, n_repeat: int, n_spatial: int,
     row_idx = 0
     for uid, g in sp.groupby("user_id", sort=False):
         vs, us = user_hist[int(uid)]
-        cnt, ptr = {}, 0
+        cnt, last_seen, ptr = {}, {}, 0
         for i in g.index.to_numpy():
             t = int(times[i])
             while ptr < len(us) and us[ptr] < t:
                 v = int(vs[ptr])
                 cnt[v] = cnt.get(v, 0) + 1
+                last_seen[v] = int(us[ptr])
                 ptr += 1
-            row = [v for v, _ in heapq.nlargest(n_repeat, cnt.items(),
-                                                key=lambda kv: (kv[1], -kv[0]))]
+            row = [v for v, _ in heapq.nlargest(
+                n_repeat, cnt.items(),
+                key=lambda kv: (kv[1], last_seen.get(kv[0], -1), -kv[0]))]
             seen = set(row)
             if ptr and n_spatial:
                 last = int(vs[ptr - 1])
@@ -83,7 +87,7 @@ def recall_for(city: str, split: str, K: int, n_repeat: int, n_spatial: int,
                 if near is None:
                     ids = grid.within(lat[last], lon[last], radius)
                     if len(ids):
-                        dd = np.abs(lat[ids] - lat[last]) + np.abs(lon[ids] - lon[last])
+                        dd = haversine_km(lat[last], lon[last], lat[ids], lon[ids])
                         ids = ids[np.argsort(dd, kind="stable")]
                     near = ids.astype(np.int32)
                     near_cache[last] = near

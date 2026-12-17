@@ -124,19 +124,24 @@ def build(city: str) -> dict:
         t = g["timestamp"].to_numpy()
         w = g["split_window"].to_numpy()
         for i in range(len(v)):
-            if i < MIN_HISTORY:
+            # Strictly earlier history: np.searchsorted(..., side="left")
+            # excludes any earlier-sorted check-in that has the *same*
+            # timestamp as the target.  This matters when one user has
+            # simultaneous check-ins at different venues.
+            j = int(np.searchsorted(t, t[i], side="left"))
+            if j < MIN_HISTORY:
                 skipped_short_history += 1
                 continue
-            lo = max(0, i - HIST_CAP)
-            hv = v[lo:i]
-            ht = t[lo:i]
+            lo = max(0, j - HIST_CAP)
+            hv = v[lo:j]
+            ht = t[lo:j]
             rows["user_index"].append(uid)
             rows["prediction_time"].append(t[i])
             rows["true_location"].append(v[i])
             rows["hist_venue"].append(" ".join(map(str, hv)))
             rows["hist_ts"].append(" ".join(str(int(pd.Timestamp(x).timestamp())) for x in ht))
             rows["split"].append(w[i])
-            rows["hist_len"].append(i)
+            rows["hist_len"].append(j)
             counts[w[i]] += 1
 
     inst = pd.DataFrame(rows)

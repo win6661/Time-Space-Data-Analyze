@@ -37,8 +37,8 @@ test : timestamp >= t_val_end
 
 "实例"= 某个用户在某个时刻的"下一地点预测"任务。构造规则：
 
-- 用户在时刻 t 的历史 = 该用户 `timestamp < t` 的全部签到（最多取最近 30 条进 `hist_sequence`）；
-- 要求历史至少 `MIN_HISTORY=3` 条，否则跳过（`skipped_short_history`：NYC 3,159 / TKY 6,783）；
+- 用户在时刻 t 的历史 = 该用户 `timestamp < t` 的全部签到（最多取最近 30 条进 `hist_sequence`）；同一秒的签到不会进入该秒目标的历史；
+- 要求严格早于 t 的历史至少 `MIN_HISTORY=3` 条，否则跳过（`skipped_short_history`：NYC 3,159 / TKY 6,783）；
 - 用户训练窗口签到数 ≥ `MIN_TRAIN_CHECKINS=5` 才进入评估集（有效用户 NYC 1,053 / TKY 2,261）。
 
 | 城市 | train | val | test |
@@ -50,14 +50,14 @@ test : timestamp >= t_val_end
 
 ## 4. 边界与泄漏关系
 
-- val/test 的**每个实例**只使用 `timestamp < prediction_time` 的历史；`prediction_time` 严格等于该用户下一条签到的时刻。
+- val/test 的**每个实例**只使用 `timestamp < prediction_time` 的历史；`prediction_time` 严格等于该用户下一条签到的时刻。v1.2 用 `searchsorted(..., side="left")` 修复了 186 行旧分发数据中历史末项到达目标秒的问题，证据见 `outputs/interface_check.json`。
 - 切分点恰好落在某个用户的两次签到之间时，边界日的签到归入后一窗口，这是"时间切分"的正常现象；不会出现同一时刻既在 train 又在 val。
 - 候选集额外要求"候选地点在 t 时刻已存在"（详情见 `CANDIDATE_DEFINITION.md` 与 `LEAKAGE_CHECK.md` 第 4 节）。
-- 验证证据：`docs/LEAKAGE_CHECK.md` 用 8 项检查逐条验证，包括"把整个数据集当作历史"的对照实验——修复单位 bug 后指标从虚高的 0.89 回落到 0.72，说明当前数字没有未来信息。
+- 验证证据：`tools/check_interface.py` + `outputs/interface_check.json` 逐条检查时间切分与历史；另有 `docs/LEAKAGE_CHECK.md` 记录协议假设和残留风险。
 
 ## 5. 已知取舍与局限
 
 1. **val/test 的分布漂移**：val/test 落在 2012 年 10～12 月与 12～2 月，与训练期（4～10 月）季节不同；两城都如此。这会让绝对指标偏低，但 train/val/test 的协议一致，方法间比较仍然公平。
 2. **没有做"按用户切"的冷启动设定**：若课程要求"新用户"评测，需要另做一套 split（成员 3 的冷启动方向可以复用同一套代码改 `split` 逻辑）。
 3. **地点首次出现**：候选集用全量数据判定"地点在 t 时是否已存在"，而不是只用 train 窗口——理由与风险见 `LEAKAGE_CHECK.md`。
-4. **时间边界文件**：`data/final/{train,val,test}.csv` 的 `prediction_time` 为 UTC 字符串，本地时段特征由 `local_time`（UTC+tz）计算，两者不要混用。
+4. **时间边界文件**：`data/final/{train,val,test}.csv` 的 `prediction_time` 为 UTC 字符串；本地时段特征按城市 IANA 时区换算（NYC `America/New_York`、TKY `Asia/Tokyo`），两者不要混用。

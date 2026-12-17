@@ -4,7 +4,8 @@ Frozen design (members 2/3 must not change the outputs of this file)
 --------------------------------------------------------------------
 For prediction time t the candidate set is filled in this priority order:
 
-  1. REPEAT  : the user's own venues before t, by visit frequency desc   (<=150)
+  1. REPEAT  : the user's own venues before t, by visit frequency desc,
+               ties broken by most recent visit                       (<=150)
   2. SPATIAL : venues within RADIUS_KM of the last visited venue, nearest
                first, that already existed at t                          (<=100)
   3. POPULAR : the day-granular top-POP_N global venues that already
@@ -32,7 +33,8 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from poi_common import PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex, epoch_s, save_json  # noqa: E402
+from poi_common import (PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex, epoch_s,  # noqa: E402
+                        haversine_km, save_json)
 
 K = 300
 N_REPEAT = 150
@@ -92,15 +94,20 @@ def build(city: str, split: str):
     for uid, g in sp.groupby("user_id", sort=False):
         vs, us = user_hist[int(uid)]
         cnt: dict[int, int] = {}
+        last_seen: dict[int, int] = {}
         ptr = 0
         for i in g.index.to_numpy():
             t = int(times[i])
             while ptr < len(us) and us[ptr] < t:
                 v = int(vs[ptr])
                 cnt[v] = cnt.get(v, 0) + 1
+                last_seen[v] = int(us[ptr])
                 ptr += 1
 
-            top_freq = heapq.nlargest(N_REPEAT, cnt.items(), key=lambda kv: (kv[1], -kv[0]))
+            top_freq = heapq.nlargest(
+                N_REPEAT, cnt.items(),
+                key=lambda kv: (kv[1], last_seen.get(kv[0], -1), -kv[0]),
+            )
             row = [v for v, _ in top_freq]
             seen = set(row)
 
@@ -110,7 +117,7 @@ def build(city: str, split: str):
                 if near is None:
                     ids = grid.within(lat[last], lon[last], RADIUS_KM)
                     if len(ids):
-                        dd = np.abs(lat[ids] - lat[last]) + np.abs(lon[ids] - lon[last])
+                        dd = haversine_km(lat[last], lon[last], lat[ids], lon[ids])
                         ids = ids[np.argsort(dd, kind="stable")]
                     near = ids.astype(np.int32)
                     near_cache[last] = near

@@ -8,12 +8,15 @@
 |---|---|
 | 数据集 | Foursquare 全球签到数据集（TSMC2014，Yang et al. 2014 同源数据） |
 | 原始地址 | https://sites.google.com/site/yangdingqi/home/foursquare-dataset |
-| 本地文件 | `data/raw/dataset_tsmc2014_NYC.csv`（29.2 MB）、`dataset_tsmc2014_TKY.csv`（73.1 MB） |
+| 本地文件 | `data/raw/dataset_TSMC2014_NYC.csv`、`dataset_TSMC2014_TKY.csv`（不随仓库分发） |
 | 城市 | 纽约（NYC）、东京（TKY） |
 | 时间范围 | 2012-04-03 18:00（UTC）～ 2013-02-16 02:35（UTC），约 318 天 |
 | 编码 | UTF-8 读取正常；类目名以英文为主，仅 1 个类目含非 ASCII 字符（如 `Café`），无乱码 |
 
-原始文件**带表头**、8 列：`userId, venueId, venueCategoryId, venueCategory, latitude, longitude, timezoneOffset, utcTimestamp`（行尾为 CRLF，读取时自动处理）。`load_raw()` 统一改名为 snake_case，并把 `utcTimestamp`（格式如 `Tue Apr 03 18:00:09 +0000 2012`）解析为 UTC 时间，local time = UTC + `timezoneOffset` 分钟。
+官方 TSMC2014 原始文本是 8 列无表头；本仓库使用的 CSV 转存版补了表头：
+`userId, venueId, venueCategoryId, venueCategory, latitude, longitude, timezoneOffset, utcTimestamp`。
+`load_raw()` 统一改名为 snake_case，并把 `utcTimestamp`（格式如 `Tue Apr 03 18:00:09 +0000 2012`）解析为 UTC 时间。
+仓库复现不依赖原始 `timezoneOffset`，本地时段按城市 IANA 时区换算。
 
 ## 2. 逐项审计结果
 
@@ -37,16 +40,17 @@
 
 1. **长尾严重**：热门 1% 的地点只覆盖 **19%（NYC）/ 43.5%（TKY）** 的签到，前 10% 覆盖 **58.7% / 74.8%**；而 **59.4% / 60.8%** 的地点只有 ≤2 次签到（`docs/figures/fig2_long_tail.png`）。→ 决定了候选集必须包含"热门"兜底，同时排序特征需要平滑（log/频率归一化）。
 2. **用户活跃度不均衡但不像想象中极端**：最活跃的 10% 用户贡献约 **29.6%（NYC）/ 31.3%（TKY）** 的签到（不是"一半"）。→ 仍需要分桶评估（cold/warm/hot）来观察方法在不同活跃度用户上的表现差异（见 `ABLATION_ANALYSIS.md` §2），但"指标被少数人主导"的说法要收敛。
-3. **重复访问比例高**：test 上真实下一跳落在"该用户训练窗口内去过的地点"的比例是 **66.2%（NYC）/ 69.3%（TKY）**。→ 频次特征天然强，这是后面 FREQ/TF 基线很强、也是我们方法设计的出发点（候选集也因此把"重复访问"设为第一优先）。
-4. **两城差异**：TKY 用户多、人均签到少、地点更分散（6.2 万地点 vs 3.8 万），所以 TKY 的绝对指标整体更高、方法增益也更明显。
+3. **重复访问比例高**：test 上真实下一跳落在"该用户此前任意历史见过（严格早于目标）"的地点中的比例是 **66.2%（NYC）/ 69.3%（TKY）**；若只算训练窗口则约 48.9% / 58.6%。→ 频次特征天然强，这是后面 FREQ/TF 基线很强、也是我们方法设计的出发点（候选集也因此把“重复访问”设为第一优先）。
+4. **两城差异**：TKY 用户多、人均签到少、地点更分散（6.2 万地点 vs 3.8 万），候选召回更高（0.7784 vs 0.7228）；但 test 主指标 R@1 反而是 NYC 更高（0.1732 vs 0.1580），说明候选上限与排序难度受数据分布共同影响，不能简单说“TKY 绝对指标更高”。
 
 ## 4. 审计中发现并记录的问题
 
-1. **时区字段是整数分钟偏移**（如 `-240` 表示 UTC-4），解析 local time 时直接 `utc + offset*60s`，没有用 pandas 的时区本地化——避免夏令时切换的坑（同一城市在数据期内会切换夏令时，若按 tz 名解析会不一致）。
-2. **时间戳是 UTC**，而"时段特征"必须用**当地时间**才能解释作息；我们的 `time`/`tbin` 特征都基于 local hour（`local_time`）。
-3. **极端记录**：个别用户在同一秒对同一地点有多条（性质同"刷新"），已被 10 分钟窗口合并覆盖。
-4. **pandas 版本陷阱**：pandas 3 把 `datetime64` 默认单位改为微秒，`astype(int64)` 会得到微秒而非秒；全项目统一走 `poi_common.epoch_s()` 修复（见 `LEAKAGE_CHECK.md` 第 3 节）。
+1. **原始数据带 `timezoneOffset`（整数分钟，例如东京 540）**，但仓库的压缩接口不保留该列；v1.2 统一按城市 IANA 时区换算本地时段（NYC `America/New_York`、TKY `Asia/Tokyo`，包含夏令时）。
+2. **时间戳是 UTC**，而"时段特征"必须用**当地时间**才能解释作息；v1.2 的 `time`/`tbin` 特征都按城市 IANA 时区换算（NYC `America/New_York`、TKY `Asia/Tokyo`，含夏令时），不是 UTC 小时，也不需要单独存储 `local_time`。
+3. **极端记录**：个别用户在同一秒对同一地点有多条（性质同“刷新”），已被 10 分钟窗口合并覆盖。
+4. **pandas 版本陷阱**：pandas 3 把 `datetime64` 默认单位改为微秒，`astype(int64)` 会得到微秒而非秒；全项目统一走 `poi_common.epoch_s()` 修复（见 `LEAKAGE_CHECK.md` 第 2 节）。
 5. **没有"地点首次出现时间"字段**：候选集要求"地点在 t 时刻已存在"，我们用全量数据中每个地点的最早签到时间 `first_ts` 做过滤——这是**用到了未来信息来判断"当时是否存在"**，但它只用于构造候选池的存在性，不作为特征取值，且测试时该地点的未来签到不会进入任何历史序列。此点在 `LEAKAGE_CHECK.md` 有专门讨论（第 4 节）。
+6. **同一秒不同地点**：存在 152 组“同一用户同一秒对不同地点签到”的记录（共多出 189 行）。v1.2 保留这些事件，但历史构造严格取 `< prediction_time`，因此目标秒之前的并列事件可以作为历史，目标秒自身不会进入历史。详见 `docs/LEAKAGE_CHECK.md`。
 
 ## 5. 结论
 

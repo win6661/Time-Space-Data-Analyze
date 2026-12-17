@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = os.path.join(ROOT, "data", "raw")
 PROC_DIR = os.path.join(ROOT, "data", "processed")
 SPLIT_DIR = os.path.join(ROOT, "data", "splits")
+FINAL_DIR = os.path.join(ROOT, "data", "final")
 OUT_DIR = os.path.join(ROOT, "outputs")
 LOG_DIR = os.path.join(ROOT, "logs")
 
@@ -40,6 +41,37 @@ MIN_TRAIN_CHECKINS = 5
 MIN_HISTORY = 3
 
 R_EARTH_KM = 6371.0088
+
+# IANA timezones used for local-time features.  The distributed CSV.GZ files
+# intentionally do not carry timezoneOffset, so deriving local time from the
+# city (including the correct DST rule) is the reproducible default.
+CITY_TZ = {
+    "NYC": "America/New_York",
+    "TKY": "Asia/Tokyo",
+}
+
+BIN_HOURS = 3
+N_BINS = 7 * 24 // BIN_HOURS
+
+
+def local_week_bins(ts, city: str) -> "np.ndarray":
+    """Map UTC epoch seconds to 3-hour bins of the *local* week (0..55).
+
+    The original v1.0 code used UTC weekday/hour even though the reports
+    described local-time features.  Use the city timezone (DST included) so
+    New York and Tokyo schedules are represented correctly.
+    """
+    arr = np.asarray(ts, dtype=np.int64)
+    if arr.size == 0:
+        return np.empty(0, dtype=np.int64)
+    try:
+        tz = CITY_TZ[city]
+    except KeyError as exc:
+        raise ValueError(f"unknown city timezone: {city!r}") from exc
+    dt = pd.to_datetime(arr, unit="s", utc=True).tz_convert(tz)
+    wd = dt.dayofweek.to_numpy(dtype=np.int64)
+    hour = dt.hour.to_numpy(dtype=np.int64)
+    return ((wd * 24 + hour) // BIN_HOURS).astype(np.int64)
 
 
 def load_raw(city: str) -> pd.DataFrame:
@@ -70,7 +102,13 @@ def load_raw(city: str) -> pd.DataFrame:
 
 def epoch_s(series) -> "np.ndarray":
     """UTC epoch seconds. pandas>=3 keeps datetime64[us], so astype('int64')//1e9 is wrong."""
-    return series.to_numpy().astype("datetime64[s]").astype("int64")
+    s = pd.Series(series)
+    if s.dt.tz is None:
+        s = s.dt.tz_localize("UTC")
+    else:
+        s = s.dt.tz_convert("UTC")
+    s = s.dt.tz_localize(None)
+    return s.to_numpy().astype("datetime64[s]").astype("int64")
 
 
 def haversine_km(lat1, lon1, lat2, lon2):

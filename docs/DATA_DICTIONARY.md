@@ -1,16 +1,17 @@
 # 数据字典（DATA DICTIONARY）
 
-本文件说明 V1 阶段所有数据文件的字段含义、取值约定与编码规则。**组员 2/3/4 请以本文件为准**，不要自行改动字段名或编码方式。
+本文件说明 v1.2 所有数据文件的字段、取值与编码。**成员 2/3/4 请以本文件为准**，不要自行改动字段名或编码方式。
 
-## 1. 原始数据
+## 1. 原始数据（可选）
 
 `data/raw/dataset_TSMC2014_NYC.csv`、`data/raw/dataset_TSMC2014_TKY.csv`
+（原始数据不随仓库分发；下载与放置见 `docs/DATA_AUDIT.md`）。
 
-来源：Foursquare 全球签到数据集（Yang, Zhang, Qu 2014 发布的 TSMC2014 版本；本次从 HuggingFace 镜像获取的 CSV 转存版）。8 列，无表头以外的额外字段：
+来源：Foursquare TSMC2014（Yang, Zhang, Qu 2014）。8 列：
 
 | 原始列名 | 含义 | 示例 |
 |---|---|---|
-| userId | 用户 ID（匿名串） | `4bbc5648afe1b7134743304b` 之类的 venue 侧 ID；用户列是纯数字串 |
+| userId | 用户 ID | `1` 等 |
 | venueId | 地点 ID | `4b5a7486f964a52027c628e3` |
 | venueCategoryId | 地点类目 ID | `4bf58dd8d48988d16e941735` |
 | venueCategory | 地点类目名 | `Fast Food Restaurant` |
@@ -18,66 +19,74 @@
 | timezoneOffset | 时区偏移（分钟） | `540`（东京 UTC+9） |
 | utcTimestamp | 签到时间（UTC） | `Sat Feb 16 02:35:17 +0000 2013` |
 
-覆盖范围：2012-04-03 ~ 2013-02-16，NYC 227,427 条 / TKY 573,702 条签到。
+仓库分发的接口使用城市 IANA 时区换算本地时段（NYC `America/New_York`、TKY `Asia/Tokyo`），不依赖原始 `timezoneOffset` 列。
 
-## 2. 处理后数据 `data/final/processed_checkins.csv`
+## 2. 处理后签到 `data/final/processed_checkins.csv.gz`
 
-一条记录 = 一次有效签到（一人一地一时点）。列：
+压缩文件由 `step0_bootstrap.py` 解压为 `processed_checkins.csv`。列：
 
 | 列 | 类型 | 说明 |
 |---|---|---|
-| user_id | str | 原始 userId |
+| user_id | int | 用户 ID（原数据中为用户数字串，落盘为 int） |
 | venue_id | str | 原始 venueId |
 | timestamp | str | UTC ISO8601，如 `2012-04-07T23:33:08Z` |
-| lat / lon | float | 地点坐标（同一 venue 取中位数） |
+| lat / lon | float | 该次签到的坐标；地点表中另存同一 venue 的中位数坐标 |
 | city | str | `NYC` / `TKY` |
 | user_index | int | 城市内用户整数编号（0 起，按 user_id 排序） |
-| venue_index | int | 城市内地点整数编号（0 起，按 venue_id 排序）**候选集与预测全部使用这个编号** |
+| venue_index | int | 城市内地点整数编号（0 起，按 venue_id 排序） |
 | category_name | str | 地点类目名 |
 | split_window | str | 该签到所属全局时间窗口：`train` / `val` / `test` |
 
-⚠️ `user_index` 与 `venue_index` **只在同一城市内唯一**。合并后的文件里出现重复编号是正常的；跨城市取地点请用 `(city, venue_index)`。
+⚠️ `user_index` 与 `venue_index` **只在同一城市内唯一**。跨城市取地点请用 `(city, venue_index)`。
 
-`data/final/venues.csv`：`venue_index, venue_id, lat, lon, n_checkins, city`，是整数编号 ↔ 真实 venue id 的唯一映射表。
+`data/final/venues.csv.gz`（解压为 `venues.csv`）：
+`venue_index, venue_id, lat, lon, n_checkins, city`，是整数编号 ↔ 真实 venue id 的唯一映射表。
 
-## 3. 数据集划分 `data/final/{train,val,test}.csv`
+## 3. 实例 `data/final/{train,val,test}.csv.gz`
 
-每一行是一个**预测实例**：用该用户 `prediction_time` 之前的历史，预测下一次签到地点。
+每一行是一个预测实例：用该用户在 `prediction_time` 之前的严格历史，预测下一次签到地点。
 
 | 列 | 说明 |
 |---|---|
 | user_id | 原始用户 ID |
-| hist_sequence | 历史地点序列，`venue_index` 空格分隔，**按时间先后排列**，最多 30 个 |
-| prediction_time | 预测时刻（UTC ISO8601），即下一次签到的实际时间 |
-| true_location | 真值地点 `venue_index` |
-| hist_times | 与 `hist_sequence` 一一对应的 UTC 秒级时间戳，空格分隔 |
-| hist_len | 该用户在第几次签到时产生的实例（1 起） |
+| hist_sequence | 历史地点序列，`venue_index` 空格分隔，按时间先后排列，最多 30 个 |
+| prediction_time | 目标签到的时刻（UTC ISO8601）；**当前协议假设该时刻已知** |
+| true_location | 真值地点 `venue_index`（只用于评价） |
+| hist_times | 与 `hist_sequence` 一一对应的 UTC 秒，非降序，且每一项都严格 `< prediction_time` |
+| hist_len | 严格早于 `prediction_time` 的历史签到条数（未按 30 截断） |
+| split | `train` / `val` / `test` |
 | city | `NYC` / `TKY` |
 
-划分方式：**按全局时间切分**，train = 最早 70%，val = 7 0%~85%，test = 最后 15%（两城分别切分）。禁止随机打乱——随机切分会让"未来"进入训练。
+同一用户同一秒的不同地点签到可能同时存在；历史允许时间并列，但不会包含目标秒的记录。
 
 ## 4. 候选集 `outputs/candidates/<CITY>_<split>.npz`
 
-| 键 | 形状 | 说明 |
-|---|---|---|
-| inst | (N,) int32 | 实例编号，与对应 `<CITY>_<split>.csv` 的行序一致 |
-| user | (N,) int32 | 原始 user_id 转 int |
-| time | (N,) int64 | 预测时刻，UTC 秒 |
-| true | (N,) int32 | 真值 `venue_index` |
-| cand | (M,) int32 | 所有实例候选地点扁平拼接（每个实例 0~300 个） |
-| ptr | (N+1,) int64 | 第 i 个实例的候选 = `cand[ptr[i]:ptr[i+1]]` |
+字段见 `docs/CANDIDATE_DEFINITION.md`。NPZ 体积较大，不随仓库分发；候选集生成命令为：
 
-读取示例见 `src/step4_methods.py::load_split`。另有 `_sample.csv`（前 2000 行，便于肉眼检查）。
+```bash
+python src/step0_bootstrap.py
+python src/step3_candidates.py NYC   # TKY 同理
+```
+
+另有 `_sample.csv`（前 2000 行，可读）。
 
 ## 5. 预测与指标
 
-- `outputs/v1_predictions.csv`：`user_id, prediction_time, true_location, city, rank1..rank10, true_rank`。`true_location`、`rankK` 均为**真实 venue_id 字符串**（已从 venue_index 反查），`true_rank` 为 V1 方法下真值的排名（0 表示真值不在候选集中）。
-- `outputs/v1_ranks_<CITY>_<split>.csv`：中间产物，5 个方法在同一实例上的排名，供消融分析。
-- `outputs/v1_metrics.csv`：接口文件，`metric,value` 两列（test 划分、V1 方法、两城合并）。
-- `outputs/metrics_table.csv`：`city,split,method,n,recall@1,recall@5,recall@10,mrr,candidate_recall`。
+- `outputs/v1_predictions.csv.gz`：`user_id, prediction_time, true_location, city, rank1..rank10, true_rank`。
+  `true_location`/`rankK` 均为真实 `venue_id`；`true_rank` 是 V1 下真值排名，0 表示真值不在候选集。
+- `outputs/v1_predictions_val.csv.gz`：验证集同格式。
+- `outputs/v1_ranks_<CITY>_<split>.csv`：各方法在同一实例上的排名，供配对检验/消融用。
+- `outputs/v1_metrics.csv`：`metric,value` 两列，含 test 全实例指标。
+- `outputs/metrics_table.csv`：`city,split,method,n,candidate_recall,recall_at_1,recall_at_5,recall_at_10,mrr`。
+- `outputs/metrics_by_bucket.csv`：按训练窗口活跃度分桶的指标。
+- `outputs/interface_check.json`：接口/指标自动验收结果。
+
+**口径**：`n` 是该城市/窗口的全部实例数；Recall@k 与 MRR 的分母也是 `n`，候选 miss（rank=0）按失败计。
+`candidate_recall` 单独统计。
 
 ## 6. 时间与单位约定
 
-- 所有时间戳一律 **UTC**，存储为 ISO8601 字符串（`...Z`）或 UTC 秒。
-- pandas ≥ 3.0 的 datetime 精度是 `datetime64[us]`，**不要**用 `astype("int64")//1e9` 取秒，统一用 `poi_common.epoch_s()`。
-- 距离单位 km；时区在建模时使用 UTC（数据本身不带本地时区字段，详见 LEAKAGE_CHECK.md 的说明）。
+- 所有时间戳一律 **UTC**；本地时段特征按城市 IANA 时区换算（含夏令时），
+  一周内的 3 小时桶共 56 个（周一到周日 × 8）。
+- pandas ≥ 3 的 datetime 精度可能是 `datetime64[us]`；统一用 `poi_common.epoch_s()` 取秒。
+- 距离单位 km；候选空间半径 1.5km，排序用 Haversine 距离。

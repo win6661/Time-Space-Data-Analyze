@@ -3,7 +3,7 @@
   "split": "train",
   "instances": 393422,
   "K": 300,
-  "candidate_recall": 0.7894,
+  "candidate_recall": 0.7899,
   "size_mean": 295.4,
   "size_p95": 300.0,
   "size_max": 300

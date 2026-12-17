@@ -22,18 +22,16 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from poi_common import (PROC_DIR, SPLIT_DIR, OUT_DIR, LOG_DIR, ROOT, epoch_s,  # noqa: E402
-                        save_json)
+from poi_common import (PROC_DIR, SPLIT_DIR, OUT_DIR, LOG_DIR, N_BINS,  # noqa: E402
+                        epoch_s, local_week_bins, save_json)
 
 DAY = 86400
-BIN_HOURS = 3
-N_BINS = 7 * 24 // BIN_HOURS          # 56 three-hour bins per week
 TAU_REC_H = 72.0
 TAU_SP_KM = 1.5
 TA_SP_DEFAULT = 5.0
 FEATS = ["freq", "rec", "trans", "spatial", "pop", "time", "cat",
          "share", "top1", "hg", "tbin"]
-BLEND_W = 0.5                          # global RRF weight, overwritten by tuning
+BLEND_W = 1.0                          # final value selected on val (v1.0 grid)
 RRF_K = 60.0
 
 
@@ -60,6 +58,7 @@ class CityData:
         proc = pd.read_csv(os.path.join(PROC_DIR, f"processed_{city}.csv"),
                            parse_dates=["timestamp"])
         proc["ts"] = epoch_s(proc["timestamp"])
+        proc = proc.sort_values(["user_id", "ts", "venue_index"]).reset_index(drop=True)
         cat = pd.Categorical(proc.groupby("venue_index")["category_name"].first()
                              .reindex(range(self.V)).astype(str))
         self.cat = cat.codes.astype(np.int16)
@@ -83,10 +82,23 @@ class CityData:
                 cur += 1
             self.cum_day[day] = cum
 
-        # venue x week-bin prior, estimated on the *train window only* (no leakage)
-        st = json.load(open(os.path.join(LOG_DIR, f"build_stats_{city}.json"), encoding="utf-8"))
-        self.train_end_s = int(pd.Timestamp(st["train_end"]).timestamp())
-        tr = proc[proc["ts"] <= self.train_end_s]
+        # venue x local week-bin prior, estimated on the train window only.
+        # The split label is the authoritative source; build_stats is only a
+        # fallback for older processed snapshots that lack split_window.
+        if "split_window" in proc.columns:
+            val_ts = proc.loc[proc["split_window"] == "val", "ts"]
+            train_ts = proc.loc[proc["split_window"] == "train", "ts"]
+            if len(val_ts):
+                self.train_end_s = int(val_ts.min())
+            elif len(train_ts):
+                self.train_end_s = int(train_ts.max()) + 1
+            else:
+                self.train_end_s = int(proc["ts"].min()) + 1
+        else:
+            st = json.load(open(os.path.join(LOG_DIR, f"build_stats_{city}.json"),
+                                encoding="utf-8"))
+            self.train_end_s = int(pd.Timestamp(st["train_end"]).timestamp())
+        tr = proc[proc["ts"] < self.train_end_s]
         b = self.bins_array(tr["ts"].to_numpy())
         self.vb = np.zeros((self.V, N_BINS), np.float32)
         np.add.at(self.vb, (tr["venue_index"].to_numpy(np.int64), b), 1.0)
@@ -94,23 +106,24 @@ class CityData:
         self.gb = np.bincount(b, minlength=N_BINS).astype(np.float64) + 1.0
         self.gb /= self.gb.sum()
 
-        self.user_hist = {int(u): (g["venue_index"].to_numpy(np.int64), g["ts"].to_numpy())
-                          for u, g in proc.groupby("user_id")}
+        proc["local_bin"] = self.bins_array(proc["ts"].to_numpy())
+        self.user_hist = {
+            int(u): (g["venue_index"].to_numpy(np.int64),
+                     g["ts"].to_numpy(np.int64),
+                     g["local_bin"].to_numpy(np.int64))
+            for u, g in proc.groupby("user_id", sort=False)
+        }
 
-    @staticmethod
-    def bins_array(ts) -> np.ndarray:
-        """3-hour bin inside the week (0..55) from UTC seconds, pure integer math."""
-        ts = np.asarray(ts, dtype=np.int64)
-        day = ts // 86400
-        wd = (day + 3) % 7                      # 1970-01-01 is Thursday (iso 3)
-        hour = (ts % 86400) // 3600
-        return ((wd * 24 + hour) // BIN_HOURS).astype(np.int64)
+    def bins_array(self, ts) -> np.ndarray:
+        """3-hour bin inside the local week (0..55), city timezone aware."""
+        return local_week_bins(ts, self.city)
 
     def bins(self, t: int) -> int:
         return int(self.bins_array(np.array([t]))[0])
 
     # ------------------------------------------------------------------ #
-    def features(self, cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t, tot_cnt):
+    def features(self, cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t,
+                 tot_cnt, qbin):
         n = len(cand)
         cand_i = np.asarray(cand, dtype=np.int64)
         lat, lon = self.lat, self.lon
@@ -122,7 +135,7 @@ class CityData:
         else:
             d = np.full(n, TA_SP_DEFAULT)
         pop = self.cum_day[min(int((t - self.day0) // DAY), self.n_days)][cand_i].astype(np.float32)
-        b = self.bins(t)
+        b = int(qbin)
         get_cnt = cnt.get
         kk = np.fromiter((get_cnt(int(c), 0) for c in cand_i), np.float32, n)
         get_lt = last_ts.get
@@ -158,6 +171,7 @@ def iter_instances(city: str, split: str, cd=None):
     z, _ = load_split(city, split)
     cand_flat, ptr = z["cand"], z["ptr"]
     users, times, trues = z["user"], z["time"], z["true"]
+    query_bins = cd.bins_array(times)
 
     bounds, start = {}, 0
     for j in range(1, len(users) + 1):
@@ -166,7 +180,7 @@ def iter_instances(city: str, split: str, cd=None):
             start = j
 
     for uid, (lo, hi) in bounds.items():
-        hist, hts = cd.user_hist[int(uid)]
+        hist, hts, hbins = cd.user_hist[int(uid)]
         cnt, last_ts, trans, bin_cnt, u_bin = {}, {}, {}, {}, {}
         prev = -1
         hp = 0
@@ -177,14 +191,14 @@ def iter_instances(city: str, split: str, cd=None):
                 cnt[v] = cnt.get(v, 0) + 1
                 if prev >= 0:
                     trans[(prev, v)] = trans.get((prev, v), 0) + 1
-                b = cd.bins(int(hts[hp]))
+                b = int(hbins[hp])
                 bin_cnt[(v, b)] = bin_cnt.get((v, b), 0) + 1
                 u_bin[b] = u_bin.get(b, 0) + 1
                 last_ts[v] = int(hts[hp])
                 prev = v
                 hp += 1
             cand = cand_flat[ptr[i]:ptr[i + 1]].astype(np.int64)
-            state = (cnt, last_ts, trans, bin_cnt, u_bin, prev, t, hp)
+            state = (cnt, last_ts, trans, bin_cnt, u_bin, prev, t, hp, int(query_bins[i]))
             yield i, t, int(trues[i]), cand, state, cd
 
 
@@ -230,9 +244,9 @@ def fit(city: str, sample: int = 20000, epochs: int = 8, seed: int = 0,
     for i, t, true, cand, state, cd in iter_instances(city, "train", cd):
         if i not in chosen:
             continue
-        cnt, last_ts, trans, bin_cnt, u_bin, last, _, _ = state
+        cnt, last_ts, trans, bin_cnt, u_bin, last, _, _, qbin = state
         Fs.append(cd.features(cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t,
-                              sum(cnt.values())))
+                              sum(cnt.values()), qbin))
         ys.append((cand == true).astype(np.float32))
         trues.append(int(np.flatnonzero(cand == true)[0]) if np.any(cand == true) else -1)
     X1 = np.concatenate(Fs)
@@ -251,7 +265,9 @@ def fit(city: str, sample: int = 20000, epochs: int = 8, seed: int = 0,
         for f, tr in zip(Fs, trues):
             if tr < 0:
                 continue
-            sc = f @ w
+            # Stage-1 scores must use the same standardization as the model.
+            # Using raw f @ w silently changes the hard-negative sample.
+            sc = ((f - mu) / sd) @ w
             keep = np.argsort(-sc, kind="stable")[:hard_k]
             if tr not in keep:
                 keep = np.append(keep, tr)
@@ -292,8 +308,9 @@ def apply(city: str, splits=("val", "test"), blend_w: float | None = None):
         rows = []
         grid = {g: [] for g in (0.0, 0.5, 1.0, 2.0)} if split == "val" else {}
         for i, t, true, cand, state, cd in iter_instances(city, split, cd):
-            cnt, last_ts, trans, bin_cnt, u_bin, last, _, _ = state
-            f = cd.features(cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t, sum(cnt.values()))
+            cnt, last_ts, trans, bin_cnt, u_bin, last, _, _, qbin = state
+            f = cd.features(cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t,
+                            sum(cnt.values()), qbin)
             s_lr = _scores(cand, f, wmu)
             s_pop = f[:, 4]
             s_freq = f[:, 0]
@@ -326,11 +343,12 @@ def apply(city: str, splits=("val", "test"), blend_w: float | None = None):
             res = {}
             for g, rs in grid.items():
                 a = np.asarray(rs)
-                a = a[a > 0]
-                res[str(g)] = dict(recall_at_1=round(float((a == 1).mean()), 4),
-                                   recall_at_5=round(float((a <= 5).mean()), 4),
-                                   recall_at_10=round(float((a <= 10).mean()), 4),
-                                   mrr=round(float((1.0 / a).mean()), 4),
+                hit = a > 0
+                res[str(g)] = dict(candidate_recall=round(float(hit.mean()), 4),
+                                   recall_at_1=round(float((hit & (a == 1)).mean()), 4),
+                                   recall_at_5=round(float((hit & (a <= 5)).mean()), 4),
+                                   recall_at_10=round(float((hit & (a <= 10)).mean()), 4),
+                                   mrr=round(float(np.where(hit, 1.0 / np.maximum(a, 1), 0.0).mean()), 4),
                                    n=int(len(rs)))
             save_json(res, f"blend_grid_{city}.json")
             print(city, json.dumps(res))

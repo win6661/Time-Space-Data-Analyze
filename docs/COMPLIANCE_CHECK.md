@@ -1,58 +1,79 @@
-# 合规检查（对应 m00695 新要求）
+# 合规检查（v1.2，可执行）
 
-检查时间：2026-12-16。检查对象：成员 1 交付的 V1 数据层、候选集、V1 方法、评测与文档。
+检查日期：2026-12-17；检查对象：成员 1 的接口 A、候选集、V1、评测与文档。
+检查结果来自 `tools/check_interface.py`，原始证据：`outputs/interface_check.json`；
+回归测试：`tests/test_core.py`。
 
-## A. 接口 A：processed_checkins / train / val / test.csv 字段冻结
+## A. 接口 A 字段
 
-| 要求字段 | 实际字段 | 状态 |
+| 要求 | 当前文件/字段 | 状态 |
 |---|---|---|
-| `user_id` | `user_id` | ✅ |
-| `hist_sequence` | `hist_sequence`（venue_index 空格串） | ✅ |
-| `prediction_time` | `prediction_time` | ✅ |
-| `true_location` | `true_location` | ✅ |
-| `venue_id` | `venue_id` | ✅ |
-| `timestamp` | `timestamp` | ✅ |
-| `category_name` | `category_name` | ✅ |
-| `lat / lon` | `lat / lon` | ✅ |
+| 实例字段 | `user_id, hist_sequence, prediction_time, true_location, hist_times, hist_len, split, city` | ✅ |
+| 处理后签到 | `user_id, venue_id, timestamp, lat, lon, category_name, city, user_index, venue_index, split_window` | ✅ |
+| 地点映射 | `data/final/venues.csv.gz`（由 `step0_bootstrap.py` 重建为 `venues.csv`） | ✅ |
 
-实际文件另有辅助列：`user_index, venue_index, split, city, hist_len, hist_times, split_window`。**不删除**，因为 `venue_index`/`hist_times` 是候选集与时间特征复现所需；字段只增不改，不影响读取方。
+v1.2 新增 `venues.csv.gz`；字段只增不改。
 
-## B. `true_location` 只用于评价，不作为特征
+## B. `true_location` 只用于评价
 
-代码证据：`src/step4_methods.py:48` 仅 `assert np.array_equal(z["true"], sp["true_location"])`；`features()` 不含真值；`iter_instances` 的 `true` 只用于标签 `y` 与排名（第 188/236/302 行）。`src/step3_candidates.py:141` 的 `hit` 仅统计候选召回，不注入。✅
+- `step4_methods.py` 只在标签构造（`ys`/`y`）、排名计算（`_rank_of_true`）和候选命中统计里使用真值；
+  `features()` 不读取 `true`。
+- 候选生成不插入真值，候选 miss 的 `rank=0` 保留。
 
-## C. 每个实例的历史：时间升序、全部早于 prediction_time；Train < Val < Test
+## C. 历史与切分
 
-`outputs/split_check.json`：`hist_order_ok, hist_before_t_ok, train_before_val_ok, val_before_test_ok` 全为 `true`（两城）。历史按真实时间排序，`hist_times` 严格递增。✅
+`outputs/interface_check.json` 中三个 split 均为：
+
+- `history_lengths_ok: true`、`history_nondecreasing_ok: true`；
+- `history_strictly_before_target_ok: true`；
+- train < val < test（两城分别满足）。
+
+修复历史时只改 `hist_sequence/hist_times/hist_len`，没有增删实例：
+train 122 / val 43 / test 21 行被修复。`hist_len` 现在是严格早于目标的签到条数（未截断）。
 
 ## D. 候选集冻结
 
-候选定义在 v1.0 冻结，v1.1 仅修正热门统计的"同日未来"问题（候选内容极小幅变化），见 `CHANGELOG.md`；定义本身未改。⚠️→✅（已记录）
+- K=300；REPEAT 同频次按最近访问时间；SPATIAL 按 Haversine 距离；POPULAR 严格早于目标自然日。
+- v1.2 重新生成两城 train/val/test NPZ；自动检查 6 个 NPZ 的 `true` 对齐、`ptr` 单调和候选数 ≤300，全部通过。
+- NPZ 体积大，不随仓库分发；运行 `src/step3_candidates.py` 生成。
 
-## E. 指标口径：Recall@5 / Recall@10 / MRR
+## E. 指标口径
 
-`src/step5_metrics.py` 计算 R@1/5/10、MRR、候选召回；分母 = 全部实例，未命中候选集按失败计（`np.where(pos>=0, rank<=k, False)`）。额外报告 R@1 与候选召回，不改变主口径。✅
+- `metrics_table.csv`、`metrics_pooled_test.csv`、`v1_metrics.csv` 的 `Recall@k`/`MRR` 均以全部实例为分母；
+  候选 miss 的 rank=0 计失败。
+- `tools/check_interface.py` 从 `v1_ranks_*_test.csv` 重算 5 个方法 × 两城的全部指标，与表逐字段相等，全部通过。
+- 旧版 `LEAKAGE_CHECK` 的“只在候选命中实例上算”旧口径已删除。
 
-## F. 全组规则：不使用预测时刻之后的信息
+## F. 未来信息
 
-发现并修复 1 处：热门统计原 `dday <= day` 会把同日、但晚于 t 的签到计入热度 → 改为严格早于当天。重跑后指标小幅变化（见 CHANGELOG），结论不变。✅
+已修复：
 
-**残留风险（低，需说明）**：① 候选存在性过滤用 `first_ts`（该地点**全量**首次出现时间，含未来）——只排除"预测时刻尚未开业"的地点，属于保守过滤；② 全局热门池为"catalog 热门"而非"历史窗口热门"——静态先验，不使用未来签到；③ 分桶按训练窗口历史长度，不使用未来。均已在 `docs/LEAKAGE_CHECK.md` 注明。
+1. 候选 sweep/probe 的 `dday <= day`；
+2. 时段特征使用 UTC；
+3. 指标/分桶使用候选命中子集或测试期活跃度；
+4. 历史末项可到达 `prediction_time`（186 行）；
+5. 两阶段硬负样本选择改为使用与最终打分一致的标准化。
 
-## G. 协作约定
+仍保留并记录在 `docs/LEAKAGE_CHECK.md` §4 的假设：
 
-| 要求 | 状态 |
-|---|---|
-| 先写 `PROJECT_SPEC.md` 冻结接口/字段/划分/候选集/指标 | ✅ 已建（v1.1） |
-| `CHANGELOG.md` 记录每次改动 | ✅ 已建 |
-| 不重做别人研究 | ✅ 本次只查漏补缺，未改动他组方案 |
+1. `prediction_time` 是目标签到发生时刻，时间特征使用该时刻；
+2. 候选存在性过滤使用全量 `first_ts`（保守排除，不注入特征）；
+3. `tbin` 对训练窗口内早期实例不是严格逐时刻因果；
+4. 同一用户同一秒可有多条并列签到，历史时间为非降序。
 
-## H. V1 的目标定位（**需要老师/组内确认**）
+## G. 复现与协作
 
-分工要求 V1"只求正确跑通，不追求高准确率，不做复杂模型"。当前 V1 = 11 维特征 + 两阶段 LR + 与 TF 的 RRF 融合，**严格说超出"简单"定位**。
-- 若坚持"简单"：可把 V1 简化为单阶段 LR（或直接用 TF 作 V1），增强版作为 V1+ 留给成员 2/3。
-- 若接受现状：需在 `PROJECT_SPEC.md` 写明 V1 允许的复杂度上限，避免组内理解不一致。
+- 干净克隆复现入口：`run_final.sh` / `run_final.ps1`（均先调用 `step0_bootstrap.py`）；
+- 中间文件与压缩接口职责已写入 `HANDOVER_README.md` 和 `data/README.md`；
+- 变更记录：`CHANGELOG.md` v1.2；版本规格：`PROJECT_SPEC.md` v1.2。
+
+## H. V1 复杂度定位（仍需要组内确认）
+
+分工要求 V1“只求正确跑通，不追求高准确率，不做复杂模型”。当前 V1 为 11 维特征 + 两阶段 LR + RRF，
+复杂度高于最低要求，但所有增强基于同一接口 A、未改变字段与口径。若严格对齐分工，可把 V1
+精简为单阶段 LR 或直接用 TF；删减不影响接口与数据。
 
 ## 结论
 
-A–G 全部满足；F 的一处真实泄漏已修复；H 是唯一需要人为决定的偏差，不影响正确性。
+A–G 的可执行硬检查全部通过；F 中列出的协议假设不属于局部代码 bug，需要成员/老师确认后决定
+是否重新定义任务。完整报告见 `outputs/interface_check.json`。

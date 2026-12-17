@@ -16,7 +16,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from poi_common import OUT_DIR, LOG_DIR, save_json  # noqa: E402
 from step4_methods import FEATS, CityData, iter_instances, _train_lr  # noqa: E402
 
-CACHE = os.path.join(OUT_DIR, "cache")
+# The cache must be rebuilt whenever the feature engine changes.  Bump this
+# version (or use a new directory) instead of silently reusing stale features.
+CACHE_VERSION = "v2-2026-12"
+CACHE = os.path.join(OUT_DIR, "cache", CACHE_VERSION)
 
 GROUPS = {
     "freq": ["freq", "share", "top1"],
@@ -50,9 +53,9 @@ def build_cache(city: str, sample: int, seed: int, tag: str) -> None:
     for i, t, true, cand, state, cd in iter_instances(city, tag, cd):
         if i not in chosen:
             continue
-        cnt, last_ts, trans, bin_cnt, u_bin, last, _, _ = state
+        cnt, last_ts, trans, bin_cnt, u_bin, last, _, _, qbin = state
         F.append(cd.features(cand, cnt, last_ts, trans, bin_cnt, u_bin, last, t,
-                             sum(cnt.values())))
+                             sum(cnt.values()), qbin))
         T.append(true)
         P.append(int(np.flatnonzero(cand == true)[0]) if np.any(cand == true) else -1)
     flat = np.concatenate(F)
@@ -72,16 +75,29 @@ def eval_variant(w, b, mu, sd, cols, flat, ptr, true, pos):
     X = (X - mu[cols]) / sd[cols]
     s = X @ w[cols] + b
     top1, r10 = [], []
+    top1_hit, r10_hit = [], []
     for j in range(len(ptr) - 1):
         if pos[j] < 0:
+            # Candidate miss: a failure for the main all-instance metric.
+            top1.append(False)
+            r10.append(False)
             continue
         seg = s[ptr[j]:ptr[j + 1]]
         tt = seg[pos[j]]
         rk = 1 + int((seg > tt).sum())
         top1.append(rk == 1)
         r10.append(rk <= 10)
-    return dict(n=len(top1), top1=round(float(np.mean(top1)), 4),
-                recall_at_10=round(float(np.mean(r10)), 4))
+        top1_hit.append(rk == 1)
+        r10_hit.append(rk <= 10)
+    hit_n = len(top1_hit)
+    return dict(
+        n=len(top1),
+        hit_n=hit_n,
+        top1=round(float(np.mean(top1)), 4) if top1 else 0.0,
+        recall_at_10=round(float(np.mean(r10)), 4) if r10 else 0.0,
+        top1_hit=round(float(np.mean(top1_hit)), 4) if hit_n else 0.0,
+        recall_at_10_hit=round(float(np.mean(r10_hit)), 4) if hit_n else 0.0,
+    )
 
 
 def main(city: str = "NYC"):

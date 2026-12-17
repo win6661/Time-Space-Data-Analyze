@@ -15,21 +15,29 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from poi_common import OUT_DIR, LOG_DIR, save_json  # noqa: E402
+from poi_common import OUT_DIR, LOG_DIR, PROC_DIR, save_json  # noqa: E402
 
 METHODS = ["POP", "FREQ", "REC", "TF", "V1"]
 
 
 def metrics_from_ranks(ranks: np.ndarray) -> dict:
-    r = ranks[ranks > 0]
+    """Compute metrics with *all* instances in the denominator.
+
+    A candidate miss is encoded as rank 0 and must count as a failure.  The
+    previous implementation filtered zeros out first, silently turning R@k
+    into a conditional metric on candidate-hit instances only.
+    """
+    ranks = np.asarray(ranks)
     n = len(ranks)
+    hit = ranks > 0
+    safe = np.maximum(ranks, 1)
     return dict(
         n=n,
-        candidate_recall=round(float((ranks > 0).mean()), 4),
-        recall_at_1=round(float((r == 1).mean()), 4) if n else 0.0,
-        recall_at_5=round(float((r <= 5).mean()), 4) if n else 0.0,
-        recall_at_10=round(float((r <= 10).mean()), 4) if n else 0.0,
-        mrr=round(float((1.0 / r).mean()), 4) if n else 0.0,
+        candidate_recall=round(float(hit.mean()), 4) if n else 0.0,
+        recall_at_1=round(float(((ranks > 0) & (ranks <= 1)).mean()), 4) if n else 0.0,
+        recall_at_5=round(float(((ranks > 0) & (ranks <= 5)).mean()), 4) if n else 0.0,
+        recall_at_10=round(float(((ranks > 0) & (ranks <= 10)).mean()), 4) if n else 0.0,
+        mrr=round(float(np.where(hit, 1.0 / safe, 0.0).mean()), 4) if n else 0.0,
     )
 
 
@@ -62,12 +70,21 @@ def main():
     pooled.to_csv(os.path.join(OUT_DIR, "metrics_pooled_test.csv"), index=False)
 
     buckets = []
+    # Bucket by the user's *training-window* check-in count.  Test-window
+    # activity is future information and must not define an evaluation bucket.
+    train_counts = {}
+    for c in ("NYC", "TKY"):
+        proc = pd.read_csv(os.path.join(PROC_DIR, f"processed_{c}.csv"),
+                           usecols=["user_id", "split_window"])
+        train_counts[c] = (proc.loc[proc["split_window"] == "train"]
+                           .groupby("user_id").size())
     for c in ("NYC", "TKY"):
         df = frames[(c, "test")]
-        cnt = df.groupby("user_id").size()
+        test_users = df["user_id"].drop_duplicates()
+        cnt = train_counts[c].reindex(test_users).fillna(0).astype(int)
         q1, q2 = cnt.quantile(1 / 3), cnt.quantile(2 / 3)
         lab = lambda k: "cold" if k <= q1 else ("warm" if k <= q2 else "hot")
-        df = df.assign(bucket=df["user_id"].map(lab))
+        df = df.assign(bucket=df["user_id"].map(lambda u: lab(cnt[u])))
         for b in ("cold", "warm", "hot"):
             sub = df[df.bucket == b]
             for m in METHODS:

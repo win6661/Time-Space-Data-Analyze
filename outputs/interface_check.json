@@ -1,0 +1,446 @@
+{
+  "ok": true,
+  "data": {
+    "train": {
+      "history_lengths_ok": true,
+      "history_len_field_ok": true,
+      "history_nondecreasing_ok": true,
+      "history_strictly_before_target_ok": true,
+      "adjacent_equal_timestamps": 3141,
+      "max_history_length": 30,
+      "rows": 548616,
+      "cities": [
+        "NYC",
+        "TKY"
+      ],
+      "split_column_ok": true,
+      "ok": true
+    },
+    "val": {
+      "history_lengths_ok": true,
+      "history_len_field_ok": true,
+      "history_nondecreasing_ok": true,
+      "history_strictly_before_target_ok": true,
+      "adjacent_equal_timestamps": 1234,
+      "max_history_length": 30,
+      "rows": 116220,
+      "cities": [
+        "NYC",
+        "TKY"
+      ],
+      "split_column_ok": true,
+      "ok": true
+    },
+    "test": {
+      "history_lengths_ok": true,
+      "history_len_field_ok": true,
+      "history_nondecreasing_ok": true,
+      "history_strictly_before_target_ok": true,
+      "adjacent_equal_timestamps": 604,
+      "max_history_length": 30,
+      "rows": 113893,
+      "cities": [
+        "NYC",
+        "TKY"
+      ],
+      "split_column_ok": true,
+      "ok": true
+    }
+  },
+  "candidates": {
+    "NYC_train": {
+      "instances": 155194,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    },
+    "NYC_val": {
+      "instances": 32156,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    },
+    "NYC_test": {
+      "instances": 31623,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    },
+    "TKY_train": {
+      "instances": 393422,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    },
+    "TKY_val": {
+      "instances": 84064,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    },
+    "TKY_test": {
+      "instances": 82270,
+      "true_alignment_ok": true,
+      "inst_alignment_ok": true,
+      "ptr_ok": true,
+      "ok": true
+    }
+  },
+  "metrics": {
+    "NYC_POP": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7228,
+        "recomputed": 0.7228,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.0052,
+        "recomputed": 0.0052,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.018,
+        "recomputed": 0.018,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.0249,
+        "recomputed": 0.0249,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.0164,
+        "recomputed": 0.0164,
+        "ok": true
+      }
+    },
+    "NYC_FREQ": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7228,
+        "recomputed": 0.7228,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1454,
+        "recomputed": 0.1454,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3597,
+        "recomputed": 0.3597,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4669,
+        "recomputed": 0.4669,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2481,
+        "recomputed": 0.2481,
+        "ok": true
+      }
+    },
+    "NYC_REC": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7228,
+        "recomputed": 0.7228,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.0609,
+        "recomputed": 0.0609,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2597,
+        "recomputed": 0.2597,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.3886,
+        "recomputed": 0.3886,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1593,
+        "recomputed": 0.1593,
+        "ok": true
+      }
+    },
+    "NYC_TF": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7228,
+        "recomputed": 0.7228,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1617,
+        "recomputed": 0.1617,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3653,
+        "recomputed": 0.3653,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4644,
+        "recomputed": 0.4644,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2593,
+        "recomputed": 0.2593,
+        "ok": true
+      }
+    },
+    "NYC_V1": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7228,
+        "recomputed": 0.7228,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1732,
+        "recomputed": 0.1732,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3746,
+        "recomputed": 0.3746,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4671,
+        "recomputed": 0.4671,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2688,
+        "recomputed": 0.2688,
+        "ok": true
+      }
+    },
+    "TKY_POP": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7784,
+        "recomputed": 0.7784,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.022,
+        "recomputed": 0.022,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.0789,
+        "recomputed": 0.0789,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.1042,
+        "recomputed": 0.1042,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.0537,
+        "recomputed": 0.0537,
+        "ok": true
+      }
+    },
+    "TKY_FREQ": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7784,
+        "recomputed": 0.7784,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1447,
+        "recomputed": 0.1447,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3637,
+        "recomputed": 0.3637,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.472,
+        "recomputed": 0.472,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2495,
+        "recomputed": 0.2495,
+        "ok": true
+      }
+    },
+    "TKY_REC": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7784,
+        "recomputed": 0.7784,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.0601,
+        "recomputed": 0.0601,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2432,
+        "recomputed": 0.2432,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.3654,
+        "recomputed": 0.3654,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1539,
+        "recomputed": 0.1539,
+        "ok": true
+      }
+    },
+    "TKY_TF": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7784,
+        "recomputed": 0.7784,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1495,
+        "recomputed": 0.1495,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3648,
+        "recomputed": 0.3648,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4686,
+        "recomputed": 0.4686,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2533,
+        "recomputed": 0.2533,
+        "ok": true
+      }
+    },
+    "TKY_V1": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7784,
+        "recomputed": 0.7784,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.158,
+        "recomputed": 0.158,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3797,
+        "recomputed": 0.3797,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4774,
+        "recomputed": 0.4774,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2625,
+        "recomputed": 0.2625,
+        "ok": true
+      }
+    }
+  },
+  "split_boundaries": {
+    "NYC": {
+      "train": [
+        "2012-04-03T19:05:22Z",
+        "2012-10-11T21:45:38Z"
+      ],
+      "val": [
+        "2012-10-11T21:46:17Z",
+        "2012-12-10T15:45:14Z"
+      ],
+      "test": [
+        "2012-12-10T15:45:31Z",
+        "2013-02-16T02:35:36Z"
+      ]
+    },
+    "TKY": {
+      "train": [
+        "2012-04-03T20:34:39Z",
+        "2012-11-15T22:32:46Z"
+      ],
+      "val": [
+        "2012-11-15T22:33:11Z",
+        "2012-12-28T09:52:50Z"
+      ],
+      "test": [
+        "2012-12-28T09:53:14Z",
+        "2013-02-16T02:35:29Z"
+      ]
+    }
+  }
+}

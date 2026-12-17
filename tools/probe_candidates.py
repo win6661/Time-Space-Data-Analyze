@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-from poi_common import PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex  # noqa: E402
+from poi_common import PROC_DIR, SPLIT_DIR, OUT_DIR, GridIndex, epoch_s  # noqa: E402
 
 DAY = 86400
 
@@ -23,7 +23,7 @@ def main(city="NYC", n_sample=4000):
     grid = GridIndex(lat, lon)
     proc = pd.read_csv(os.path.join(PROC_DIR, f"processed_{city}.csv"),
                        usecols=["user_id", "venue_index", "timestamp"])
-    proc["ts"] = pd.to_datetime(proc["timestamp"]).astype("int64") // 10**9
+    proc["ts"] = epoch_s(pd.to_datetime(proc["timestamp"]))
     proc = proc.sort_values(["user_id", "ts"]).reset_index(drop=True)
     first_ts = np.full(V, 2**62, np.int64)
     np.minimum.at(first_ts, proc["venue_index"].to_numpy(np.int64), proc["ts"].to_numpy())
@@ -47,7 +47,7 @@ def main(city="NYC", n_sample=4000):
     tops = np.zeros((n_days + 1, 300), np.int32)
     cur = 0
     for day in range(n_days + 1):
-        while cur < len(order) and d[cur] <= day:
+        while cur < len(order) and d[cur] < day:
             tmp[vv[cur]] += 1
             cur += 1
         nz = np.flatnonzero(tmp)

@@ -1,82 +1,117 @@
 # 交接说明（成员 1 → 成员 2/3/4）
 
-> 本文件写给**后面接手的人**（成员 2 建模、成员 3 时间维度、成员 4 评估与报告）。目标是：你不需要重新理解整个项目，就能跑起来、拿到数据、知道哪里可以改、哪里不能动。
+> 本文件写给**后面接手的人**。当前版本 **v1.2（2026-12-17）**，已经修过一轮
+> 代码审计问题：指标分母、时区、分桶、候选集规则、可复现入口和接口校验。
+> 目标仍然是：你不需要重新理解整个项目，就能跑起来、拿到数据、知道哪里可以改、哪里不能动。
 
 ---
 
 ## 0. 一句话说清我们做了什么
 
-用 Foursquare 全球签到数据（NYC 22.7 万条 / TKY 57.4 万条，2012-04 至 2013-02），做**时空数据挖掘中的"下一地点预测"**：给定用户历史和当前时刻，预测他接下来会去哪个 POI。成员 1 完成了**数据管道 + 候选集 + 基线 + 我们自己的方法 V1（轻量学习排序）**，并产出可直接被后续步骤使用的接口文件。
+用 Foursquare 全球签到数据（NYC 22.7 万条 / TKY 57.4 万条，2012-04 至 2013-02），做**时空数据挖掘中的“下一地点预测”**：给定用户历史和当前时刻，预测他接下来会去哪个 POI。成员 1 完成**数据管道 + 候选集 + 基线 + V1（轻量学习排序）**，并产出后续步骤可直接复用的接口。
 
 ## 1. 环境与运行
 
-- Python **3.14**（Windows 11），依赖只有 `numpy / pandas / matplotlib`。没有 GPU，没有 LightGBM/Torch，**刻意保持零额外依赖**，保证组内任何人 `pip install numpy pandas matplotlib` 就能复现。
-- 全流程脚本都在 `src/`，按编号顺序执行：
+- Python **3.14**（Windows 11），依赖为 `numpy / pandas / matplotlib` 和时区数据包 `tzdata`，见仓库根目录 `requirements.txt`。没有 GPU，没有 LightGBM/Torch。
+- 仓库只分发 `data/final/*.csv.gz`；原始数据和未压缩中间文件不入库。
+  因此干净克隆的推荐入口是：
 
 ```bash
-cd poi-next-location
-python src/step1_audit.py                 # 数据体检（读 CSV 头部、统计规模）
-python src/step2_build.py                 # 清洗 + 用户/地点编号 + 时间切分（约 2 分钟/城）
-python src/step3_candidates.py            # 300 候选集（约 25 秒/3 万实例）
-python src/step4_methods.py fit NYC 20000 # 训练 LR（约 3 分钟）
-python src/step4_methods.py apply NYC val,test 1.0   # 打分（约 4 分钟/城）
-python src/step5_metrics.py               # 指标
-python src/merge_final.py                 # 合并两城、生成接口文件
-python src/plot_figures.py                # 出图（docs/figures/）
+pip install -r requirements.txt
+bash run_final.sh                  # 核心流程：引导→候选集→训练→评测→指标/预测→校验→图
+RUN_ABLATION=1 bash run_final.sh   # 再重跑候选集 sweep 和特征消融（耗时更久）
 ```
 
-- 一键复现：`bash run_final.sh`（串行跑完 fit → apply → metrics → merge，约 30~40 分钟）。
-- 数据下载脚本：`tools/get_file.py`（自带断点续传，见第 6 节）。
+Windows PowerShell 用 `.\run_final.ps1`；或设置 `$env:RUN_ABLATION="1"` 后运行。
+若系统默认 `bash` 是未安装 Python 的 WSL，请改用 Git Bash。
+PowerShell 执行策略阻止时可用 `pwsh -ExecutionPolicy Bypass -File .\run_final.ps1`。
+
+- 分步执行：
+
+```bash
+python src/step0_bootstrap.py --force   # 从 data/final/*.csv.gz 重建 processed / splits / venues
+python src/step3_candidates.py NYC      # 生成 NYC train/val/test 候选集 NPZ
+python src/step3_candidates.py TKY
+python src/step4_methods.py fit NYC 20000
+python src/step4_methods.py fit TKY 20000
+python src/step4_methods.py apply NYC val,test 1.0
+python src/step4_methods.py apply TKY val,test 1.0
+python src/step5_metrics.py
+python src/merge_final.py
+python tools/pack_outputs.py
+python tools/check_interface.py
+python src/plot_figures.py
+```
+
+- 只有在拿到原始 Foursquare CSV 时才需要 `python src/step2_build.py NYC` / `TKY`；
+  原始数据不是复现当前结果的必要条件。原始下载来源与文件放置方式见 `docs/DATA_AUDIT.md`。
 
 ## 2. 目录结构
 
 ```
-poi-next-location/
-├── README.md                  # 项目总览
-├── HANDOVER_README.md         # 本文件（交接第一入口）
+├── README.md
+├── HANDOVER_README.md
+├── PROJECT_SPEC.md
+├── CHANGELOG.md
+├── run_final.sh
+├── run_final.ps1
+├── requirements.txt
 ├── data/
-│   ├── raw/                   # 原始 CSV（2 个文件，约 100MB，不入库）
-│   ├── processed/             # 清洗后数据 + venues_<CITY>.csv
-│   ├── splits/                # <CITY>_{train,val,test}.csv（每行一个预测实例）
-│   └── final/                 # 两城合并后的接口文件（成员 2/3/4 直接用）
-├── src/                       # 全部代码（见第 3 节）
+│   ├── raw/                     # 可选；原始 CSV（不入库）
+│   ├── processed/               # step0 生成；清洗后数据 + venues_<CITY>.csv（不入库）
+│   ├── splits/                  # step0 生成；<CITY>_{train,val,test}.csv（不入库）
+│   └── final/                   # 压缩的接口 A
+│       ├── {train,val,test}.csv.gz
+│       ├── processed_checkins.csv.gz
+│       └── venues.csv.gz
+├── src/
+│   ├── step0_bootstrap.py       # 从 final CSV.GZ 重建工作目录
+│   ├── step2_build.py           # 原始数据清洗/编号/切分（有 raw 时）
+│   ├── step3_candidates.py      # 冻结候选集 K=300
+│   ├── step3b_sweep.py          # 候选规模/策略消融
+│   ├── step4_methods.py         # 特征、基线、V1、训练与打分
+│   ├── step5_metrics.py         # 全实例口径指标 + 分桶
+│   ├── step6_ablation.py        # 特征组消融
+│   ├── merge_final.py           # 合并两城接口
+│   └── plot_figures.py
+├── tools/
+│   ├── pack_outputs.py          # 生成仓库跟踪的 .csv.gz 副本
+│   ├── check_interface.py       # 输出 outputs/interface_check.json
+│   ├── rebuild_histories.py     # 修复旧版历史记录越过 prediction_time 的行
+│   ├── get_file.py / download_resume.py
+│   └── probe_candidates.py
 ├── outputs/
-│   ├── candidates/            # <CITY>_<split>.npz 候选集（成员 2/3/4 直接用）
-│   ├── v1_ranks_*.csv         # 各方法在同一实例上的排名（消融分析用）
-│   ├── v1_predictions*.csv    # 最终预测（rank1..rank10）
-│   └── v1_metrics.csv         # 接口指标文件
-├── docs/                      # 文档与图
-│   ├── METHOD_CARD.md         # 1 页方法卡（汇报/写报告直接抄）
-│   ├── METHODS.md             # 方法与公式细节
-│   ├── EXPERIMENTS.md         # 实验记录（含迭代过程与失败尝试）
-│   ├── DATA_DICTIONARY.md     # 字段字典（**最常用**）
-│   ├── LEAKAGE_CHECK.md       # 数据泄漏自查 + pandas 3 时间陷阱
-│   ├── ABLATION_ANALYSIS.md   # 特征消融 + 分桶分析
-│   └── figures/               # 图（PNG）
-└── logs/                      # 运行日志、权重 JSON、统计 JSON
+│   ├── candidates/              # 候选集 NPZ（体积大，默认不入库；step3 生成）
+│   ├── v1_ranks_*.csv           # 各方法同一实例上的排名
+│   ├── v1_predictions*.csv.gz
+│   ├── v1_metrics.csv
+│   └── interface_check.json
+├── docs/
+└── tests/test_core.py
 ```
 
 ## 3. 代码地图（改哪里看哪里）
 
 | 文件 | 职责 | 想改什么来这里 |
 |---|---|---|
-| `src/poi_common.py` | 路径常量、`epoch_s()`（时间转秒，**别绕过它**）、`load_city()`、`json` 读写 | 路径、通用工具 |
-| `src/step1_audit.py` | 原始数据体检 | — |
-| `src/step2_build.py` | 清洗（去精确重复、合并 10 分钟内同店连签）、`user_index/venue_index` 编码、按时间切分 | 划分比例、清洗规则 |
-| `src/step3_candidates.py` | 候选集生成（REPEAT/SPATIAL/POPULAR 三层，K=300） | 候选规模、空间半径、召回策略 |
-| `src/step4_methods.py` | `CityData` 特征引擎、5 个方法、两阶段 LR 训练与打分 | 特征、模型、融合权重 |
-| `src/step5_metrics.py` | Recall@k / MRR / 分桶指标 | 指标口径 |
+| `src/poi_common.py` | 路径、时间转换、城市时区、Haversine、格网索引 | 时区/单位/通用工具 |
+| `src/step0_bootstrap.py` | 从压缩接口重建工作数据 | 新环境初始化 |
+| `src/step2_build.py` | 原始清洗、编码、时间切分、严格早于 t 的历史 | 清洗规则、切分比例 |
+| `src/step3_candidates.py` | REPEAT/SPATIAL/POPULAR 三层候选，K=300 | 候选规模、半径、召回策略 |
+| `src/step4_methods.py` | 特征引擎、POP/FREQ/REC/TF/LR、两阶段训练、RRF | 特征、模型、融合权重 |
+| `src/step5_metrics.py` | Recall@k / MRR / 候选召回 / 分桶 | 指标口径 |
 | `src/merge_final.py` | 两城合并为接口文件 | 输出格式 |
-| `src/plot_figures.py` | 出图 | 图的样式 |
+| `tools/check_interface.py` | 可执行合规校验 | 接口验收 |
 
 ## 4. 你可以直接用的东西（接口，别自己重造）
 
-1. **`data/final/{train,val,test}.csv`**：每行一个预测实例（`user_id, hist_sequence, prediction_time, true_location, hist_times, city`），`hist_sequence` 是 `venue_index` 空格分隔的序列（最多 30 个）。字段细节看 `docs/DATA_DICTIONARY.md`。
-2. **`outputs/candidates/<CITY>_<split>.npz`**：每个实例的 ≤300 个候选（`cand` 扁平 + `ptr` 指针）。
-3. **`outputs/v1_predictions.csv`**：V1 的预测（rank1..rank10，已是真实 venue_id），可直接作为"上一版系统"对照。
-4. **`outputs/v1_metrics.csv`**：`metric,value` 两列，是约定的指标接口。
+1. **`data/final/{train,val,test}.csv.gz`**：每行一个预测实例（`user_id, hist_sequence, prediction_time, true_location, hist_times, hist_len, city`）。`hist_sequence` 是 `venue_index` 空格分隔的序列（最多 30 个）；`hist_times` 严格早于 `prediction_time`，且按时间非降序排列。历史中的同一秒不同地点签到会保留为并列记录。
+2. **`data/final/processed_checkins.csv.gz`**：清洗后全量签到；**`data/final/venues.csv.gz`**：`venue_index` ↔ `venue_id`/坐标映射。
+3. **`outputs/candidates/<CITY>_<split>.npz`**：`step3_candidates.py` 生成；包含每实例 ≤300 个候选（`cand` 扁平 + `ptr` 指针）。由于体积大，不随仓库分发。
+4. **`outputs/v1_predictions.csv.gz`**：V1 的测试集预测（rank1..rank10，真实 `venue_id`）；`v1_predictions_val.csv.gz` 为验证集。
+5. **`outputs/v1_metrics.csv`**：`metric,value` 两列，是约定的指标接口。
 
-读取示例（30 秒上手）：
+读取候选集示例：
 
 ```python
 import numpy as np, pandas as pd
@@ -87,32 +122,58 @@ true  = z["true"][i]
 print("候选数", len(cands), "真值是否在候选", true in cands)
 ```
 
+> **指标口径（v1.2 起）**：Recall@k 和 MRR 的分母是**全部实例**；
+> 真值不在候选集中记为失败（rank=0）。候选召回率单独报告。
+> 不要再用“只在候选命中实例上算”的旧口径。
+
 ## 5. 给后续成员的具体建议
 
-- **成员 2（建模）**：直接读候选集 + 特征引擎；建议在 `step4_methods.py` 里新增一个方法（例如使用 GRU/Transformer 的序列模型），复用 `iter_instances()` 的状态推进逻辑即可，不要重写候选生成。注意候选集已固定，**方法间必须用同一份候选集**才可比。
-- **成员 3（时间维度）**：`CityData` 已有 `bins()`（周内 3 小时分箱，56 箱）和 `tbin` 特征；可以扩展成"工作日/周末 × 时段"二维先验、节假日效应、周期性（周/日）傅里叶特征。时段先验只能用训练窗口估计。
-- **成员 4（评估与报告）**：`v1_ranks_*.csv` 里有 5 个方法在同一批实例上的排名，可直接做显著性检验（配对 bootstrap / Wilcoxon）和分桶对比；`docs/figures/` 的图可以直接进 PPT。
+- **成员 2（建模）**：先跑 `step0_bootstrap.py` 和 `step3_candidates.py`，读候选集 NPZ 与
+  `data/final/*.csv.gz`。所有方法必须复用同一份候选集、同一批实例和同一分母。
+  当前 V1 的时段特征已改为**城市本地时区**（NYC `America/New_York`、TKY `Asia/Tokyo`）。
+  序列模型可以直接使用 `hist_sequence`/`hist_times`，但注意历史是 t 之前的全部签到
+  的最近 30 条。
+- **成员 3（时间维度）**：`CityData` 使用城市 IANA 时区的 56 个 3 小时时段桶；
+  旧的 UTC 版时段特征不要再复用。可以扩展工作日/周末、小时级、节假日等，
+  但时间先验必须只用训练窗口或预测时刻之前的数据。
+- **成员 4（评估与报告）**：`v1_ranks_*.csv` 是配对检验的输入；
+  分桶已改为按**训练窗口签到数**三分位，不是测试窗口活跃度。
+  指标表 `outputs/metrics_table.csv` 可直接作为报告表格来源。
 
-## 6. 数据集说明（重要）
+## 6. 数据集说明
 
-- 数据是 Foursquare 的 **TSMC2014**（Yang et al. 2014 官方发布版），原始 8 列无表头。我们通过镜像拿到，转换成了 CSV。
-- **再次下载**：`python tools/get_file.py <url> <out>`，支持断点续传。若 HTTPS 不通，用镜像的 HTTP 地址（见 `docs/DATA_DICTIONARY.md` 第 1 节）。
-- 文件大小：NYC 29.2 MB / 227,427 行；TKY 73.1 MB / 573,702 行。校验：`wc -l data/raw/*.csv`。
+- 数据是 Foursquare 的 **TSMC2014**（Yang et al. 2014 官方发布版），原始 8 列无表头。
+  仓库内 `data/final/*.csv.gz` 已携带字段名，是清洗后的接口数据。
+- 原始数据可从 `docs/DATA_AUDIT.md` 的来源获取；放入 `data/raw/dataset_TSMC2014_{NYC,TKY}.csv`
+  后可运行 `src/step2_build.py`。下载脚本用法为：
+  `python tools/get_file.py <out> <expected_size> <url> [<url> ...]`。
+- 文件大小（清洗后）：NYC 226,236 行 / TKY 571,737 行。
 
-## 7. 常见坑（都是我们踩过的）
+## 7. 常见坑
 
-1. **pandas ≥ 3 的 datetime64[us]**：时间转秒必须用 `epoch_s()`，否则会得到微秒数，把"过去"算成全历史（详见 `LEAKAGE_CHECK.md`）。
-2. **两个城市分别 split**：合并后不要跨城市用同一套 user_index/venue_index，编号只在城市内唯一。
-3. **候选集里没有真值的实例**：`rank` 记为 0，指标计算时单独统计 `candidate_recall`，不要混进 Recall@k 的分母。
-4. **Windows 上跑后台任务**：`nohup ... &` 可用，但关掉会话可能被杀；长任务建议前台跑或分批。
-5. **内存**：训练时 `X` 约 580 万 × 11 float32 ≈ 255 MB，标准化会再复制一份，16GB 内存够用；别把 sample 调到 10 万以上。
+1. **pandas ≥ 3 的 datetime64[us]**：统一用 `poi_common.epoch_s()`，不要
+   `astype("int64") // 1e9`。
+2. **两个城市分别编号/切分**：`user_index`、`venue_index` 只在城市内唯一。
+3. **候选集未命中的实例**：`rank=0`，必须在 Recall@k / MRR 的全实例分母中计为失败。
+4. **时间特征时区**：统一按城市 IANA 时区换算，不能直接用 UTC 的小时/星期。
+5. **历史严格早于 t**：`hist_times[-1] < prediction_time`；`hist_len` 是严格早于
+   `prediction_time` 的历史签到条数（未截断）。同一秒的并发签到可作为并列记录存在。
+6. **Windows 长任务**：建议用后台任务/前台脚本；内存建议 16GB 以上。
+7. **两阶段训练**：第二阶段硬负样本必须用与打分一致的标准化分数筛选。
+8. **默认融合权重**：`step4_methods.py` 现在默认 `BLEND_W=1.0`；换权重请在 val 上选，
+   test 只报一次。
 
 ## 8. 当前状态与后续 TODO
 
 - [x] 数据清洗、编号、时间切分（两城）
-- [x] 候选集（K=300，召回约 0.72）
-- [x] 4 个基线 + V1（特征 11 维、两阶段 LR、RRF 融合）
-- [x] 指标、分桶分析、图、文档
+- [x] 候选集（K=300，test 召回 NYC 0.7228 / TKY 0.7784）
+- [x] 4 个基线 + V1（11 维特征、两阶段 LR、RRF）
+- [x] 指标、分桶、消融、图、文档（v1.2 已重算）
+- [x] 干净克隆重建 + 接口/指标自动校验 + 最小单测
 - [ ] 成员 2：序列模型（GRU/Transformer）
 - [ ] 成员 3：时间先验增强
 - [ ] 成员 4：显著性检验 + 最终报告
+
+> 仍需组内确认的研究假设：当前 `prediction_time` 是**目标下一次签到的发生时刻**，
+> `time`/`tbin` 等特征会使用这个时刻。如果课程要求“下一次签到时间也未知”的
+> 严格在线设定，需要重新定义任务并重做时间特征；这一点不是本轮代码修复能替代的。

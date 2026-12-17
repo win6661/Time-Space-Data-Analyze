@@ -8,7 +8,7 @@
     "pop_n": 20,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.4633,
+    "candidate_recall": 0.4701,
     "size_mean": 20.0
   },
   {
@@ -20,7 +20,7 @@
     "pop_n": 50,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.5742,
+    "candidate_recall": 0.5874,
     "size_mean": 50.0
   },
   {
@@ -32,7 +32,7 @@
     "pop_n": 100,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.6406,
+    "candidate_recall": 0.649,
     "size_mean": 100.0
   },
   {
@@ -44,7 +44,7 @@
     "pop_n": 200,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.6895,
+    "candidate_recall": 0.6891,
     "size_mean": 200.0
   },
   {
@@ -56,7 +56,7 @@
     "pop_n": 200,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.7052,
+    "candidate_recall": 0.7031,
     "size_mean": 298.0
   },
   {
@@ -68,7 +68,7 @@
     "pop_n": 200,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.7195,
+    "candidate_recall": 0.7169,
     "size_mean": 409.0
   },
   {
@@ -80,7 +80,7 @@
     "pop_n": 0,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.6215,
+    "candidate_recall": 0.6219,
     "size_mean": 79.6
   },
   {
@@ -92,7 +92,7 @@
     "pop_n": 0,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.6933,
+    "candidate_recall": 0.6947,
     "size_mean": 202.8
   },
   {
@@ -104,8 +104,8 @@
     "pop_n": 150,
     "radius": 1.5,
     "n": 32156,
-    "candidate_recall": 0.6408,
-    "size_mean": 220.4
+    "candidate_recall": 0.6383,
+    "size_mean": 220.5
   },
   {
     "city": "NYC",
@@ -116,7 +116,7 @@
     "pop_n": 200,
     "radius": 3.0,
     "n": 32156,
-    "candidate_recall": 0.7079,
+    "candidate_recall": 0.706,
     "size_mean": 299.7
   }
 ]
