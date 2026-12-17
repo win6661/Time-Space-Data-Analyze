@@ -60,5 +60,22 @@ class TimeTests(unittest.TestCase):
         self.assertEqual(int(local_week_bins([summer], "TKY")[0]), 55)
 
 
+class QueryTimeTests(unittest.TestCase):
+    def test_distributed_splits_use_last_observed_checkin(self):
+        for split in ("train", "val", "test"):
+            path = os.path.join(ROOT, "data", "final", f"{split}.csv.gz")
+            if not os.path.exists(path):
+                self.skipTest(f"missing distributed data: {path}")
+            df = pd.read_csv(path, usecols=["query_time", "prediction_time", "hist_times"])
+            query = epoch_s(pd.to_datetime(df["query_time"], utc=True))
+            target = epoch_s(pd.to_datetime(df["prediction_time"], utc=True))
+            last_hist = (df["hist_times"].astype(str).str.rsplit(n=1).str[-1]
+                         .astype("int64").to_numpy())
+            self.assertTrue(bool((query < target).all()),
+                            f"{split}: query_time must be strictly before target")
+            self.assertTrue(bool(np.array_equal(query, last_hist)),
+                            f"{split}: query_time must equal last history check-in")
+
+
 if __name__ == "__main__":
     unittest.main()

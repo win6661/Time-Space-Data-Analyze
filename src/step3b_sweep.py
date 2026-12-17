@@ -58,9 +58,9 @@ def recall_for(city: str, split: str, K: int, n_repeat: int, n_spatial: int,
             tops[day, :k] = nz[np.argsort(-cum[nz], kind="stable")[:k]]
 
     sp = pd.read_csv(os.path.join(SPLIT_DIR, f"{city}_{split}.csv"),
-                     parse_dates=["prediction_time"]).sort_values(
+                     parse_dates=["query_time", "prediction_time"]).sort_values(
         ["user_id", "prediction_time"]).reset_index(drop=True)
-    times = epoch_s(sp["prediction_time"])
+    times = epoch_s(sp["query_time"])
     trues = sp["true_location"].to_numpy(np.int32)
     user_hist = {int(u): (g["venue_index"].to_numpy(np.int64), g["ts"].to_numpy())
                  for u, g in proc.groupby("user_id")}
@@ -72,7 +72,7 @@ def recall_for(city: str, split: str, K: int, n_repeat: int, n_spatial: int,
         cnt, last_seen, ptr = {}, {}, 0
         for i in g.index.to_numpy():
             t = int(times[i])
-            while ptr < len(us) and us[ptr] < t:
+            while ptr < len(us) and us[ptr] <= t:
                 v = int(vs[ptr])
                 cnt[v] = cnt.get(v, 0) + 1
                 last_seen[v] = int(us[ptr])

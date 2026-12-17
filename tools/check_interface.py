@@ -4,9 +4,9 @@ The old COMPLIANCE_CHECK.md referenced a ``split_check.json`` that did not
 exist.  This tool produces that evidence.  It validates:
 
 * split files: columns, cities, history lengths, sorted / strictly-before
-  history timestamps and train < val < test boundaries;
-* candidate arrays: row alignment, pointer monotonicity, candidate size and
-  ground-truth alignment;
+  history timestamps, query-time alignment and train < val < test boundaries;
+* candidate arrays: row alignment, query/target time alignment, pointer
+  monotonicity, candidate size and ground-truth alignment;
 * scored metrics: the shipped test metrics match a fresh recomputation from
   ``v1_ranks_*_test.csv`` using the all-instance denominator.
 
@@ -37,6 +37,9 @@ def check_histories(df: pd.DataFrame) -> dict:
     seq_len = df["hist_sequence"].astype(str).str.split().str.len()
     time_len = df["hist_times"].astype(str).str.split().str.len()
     target = epoch_s(pd.to_datetime(df["prediction_time"], utc=True))
+    query = epoch_s(pd.to_datetime(df["query_time"], utc=True))
+    last_hist = (df["hist_times"].astype(str).str.rsplit(n=1).str[-1]
+                 .astype("int64").to_numpy())
     lengths_ok = bool((seq_len == time_len).all() and (seq_len <= 30).all()
                       and (seq_len > 0).all())
     hist_len_ok = bool((df["hist_len"] >= seq_len).all())
@@ -56,6 +59,8 @@ def check_histories(df: pd.DataFrame) -> dict:
         history_len_field_ok=hist_len_ok,
         history_nondecreasing_ok=sorted_ok,
         history_strictly_before_target_ok=before_ok,
+        query_time_matches_last_history_ok=bool(np.array_equal(query, last_hist)),
+        query_time_strictly_before_target_ok=bool((query < target).all()),
         adjacent_equal_timestamps=ties,
         max_history_length=int(seq_len.max()),
     )
@@ -69,8 +74,8 @@ def main() -> int:
         path = os.path.join(FINAL, f"{split}.csv")
         df = pd.read_csv(path)
         frames[split] = df
-        required = {"user_id", "hist_sequence", "prediction_time", "true_location",
-                    "hist_times", "hist_len", "split", "city"}
+        required = {"user_id", "hist_sequence", "query_time", "prediction_time",
+                    "true_location", "hist_times", "hist_len", "split", "city"}
         missing = required - set(df.columns)
         if missing:
             report["data"][split] = {"ok": False, "missing_columns": sorted(missing)}
@@ -85,6 +90,8 @@ def main() -> int:
         info["ok"] = bool(info["history_lengths_ok"] and info["history_len_field_ok"]
                          and info["history_nondecreasing_ok"]
                          and info["history_strictly_before_target_ok"]
+                         and info["query_time_matches_last_history_ok"]
+                         and info["query_time_strictly_before_target_ok"]
                          and info["split_column_ok"])
         report["data"][split] = info
         report["ok"] = report["ok"] and info["ok"]
@@ -116,10 +123,16 @@ def main() -> int:
                 instances=int(len(size)),
                 true_alignment_ok=bool(np.array_equal(z["true"], sp["true_location"].to_numpy(np.int32))),
                 inst_alignment_ok=bool(np.array_equal(z["inst"], np.arange(len(size), dtype=np.int32))),
+                query_alignment_ok=bool(np.array_equal(
+                    z["query_time"], epoch_s(pd.to_datetime(sp["query_time"], utc=True)))),
+                target_alignment_ok=bool(np.array_equal(
+                    z["time"], epoch_s(pd.to_datetime(sp["prediction_time"], utc=True)))),
                 ptr_ok=bool(len(z["ptr"]) == len(size) + 1
                             and np.all(size >= 0) and np.all(size <= 300)),
             )
             info["ok"] = bool(info["true_alignment_ok"] and info["inst_alignment_ok"]
+                              and info["query_alignment_ok"]
+                              and info["target_alignment_ok"]
                               and info["ptr_ok"] and len(size) == len(sp))
             report["candidates"][key] = info
             report["ok"] = report["ok"] and info["ok"]
@@ -128,7 +141,7 @@ def main() -> int:
     recomputed = {}
     for city in CITIES:
         ranks = pd.read_csv(os.path.join(OUT, f"v1_ranks_{city}_test.csv"))
-        for method in ("POP", "FREQ", "REC", "TF", "V1"):
+        for method in ("POP", "FREQ", "REC", "TF", "LR", "V1"):
             met = metrics_from_ranks(ranks[f"rank_{method}"].to_numpy())
             row = tab[(tab.city == city) & (tab.split == "test")
                       & (tab.method == method)].iloc[0]

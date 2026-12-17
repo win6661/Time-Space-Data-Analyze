@@ -6,6 +6,8 @@
       "history_len_field_ok": true,
       "history_nondecreasing_ok": true,
       "history_strictly_before_target_ok": true,
+      "query_time_matches_last_history_ok": true,
+      "query_time_strictly_before_target_ok": true,
       "adjacent_equal_timestamps": 3141,
       "max_history_length": 30,
       "rows": 548616,
@@ -21,6 +23,8 @@
       "history_len_field_ok": true,
       "history_nondecreasing_ok": true,
       "history_strictly_before_target_ok": true,
+      "query_time_matches_last_history_ok": true,
+      "query_time_strictly_before_target_ok": true,
       "adjacent_equal_timestamps": 1234,
       "max_history_length": 30,
       "rows": 116220,
@@ -36,6 +40,8 @@
       "history_len_field_ok": true,
       "history_nondecreasing_ok": true,
       "history_strictly_before_target_ok": true,
+      "query_time_matches_last_history_ok": true,
+      "query_time_strictly_before_target_ok": true,
       "adjacent_equal_timestamps": 604,
       "max_history_length": 30,
       "rows": 113893,
@@ -52,6 +58,8 @@
       "instances": 155194,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     },
@@ -59,6 +67,8 @@
       "instances": 32156,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     },
@@ -66,6 +76,8 @@
       "instances": 31623,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     },
@@ -73,6 +85,8 @@
       "instances": 393422,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     },
@@ -80,6 +94,8 @@
       "instances": 84064,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     },
@@ -87,6 +103,8 @@
       "instances": 82270,
       "true_alignment_ok": true,
       "inst_alignment_ok": true,
+      "query_alignment_ok": true,
+      "target_alignment_ok": true,
       "ptr_ok": true,
       "ok": true
     }
@@ -99,8 +117,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7228,
-        "recomputed": 0.7228,
+        "table": 0.703,
+        "recomputed": 0.703,
         "ok": true
       },
       "recall_at_1": {
@@ -119,8 +137,8 @@
         "ok": true
       },
       "mrr": {
-        "table": 0.0164,
-        "recomputed": 0.0164,
+        "table": 0.0163,
+        "recomputed": 0.0163,
         "ok": true
       }
     },
@@ -131,8 +149,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7228,
-        "recomputed": 0.7228,
+        "table": 0.703,
+        "recomputed": 0.703,
         "ok": true
       },
       "recall_at_1": {
@@ -146,13 +164,13 @@
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4669,
-        "recomputed": 0.4669,
+        "table": 0.4668,
+        "recomputed": 0.4668,
         "ok": true
       },
       "mrr": {
-        "table": 0.2481,
-        "recomputed": 0.2481,
+        "table": 0.2478,
+        "recomputed": 0.2478,
         "ok": true
       }
     },
@@ -163,8 +181,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7228,
-        "recomputed": 0.7228,
+        "table": 0.703,
+        "recomputed": 0.703,
         "ok": true
       },
       "recall_at_1": {
@@ -183,8 +201,8 @@
         "ok": true
       },
       "mrr": {
-        "table": 0.1593,
-        "recomputed": 0.1593,
+        "table": 0.1591,
+        "recomputed": 0.1591,
         "ok": true
       }
     },
@@ -195,28 +213,60 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7228,
-        "recomputed": 0.7228,
+        "table": 0.703,
+        "recomputed": 0.703,
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.1617,
-        "recomputed": 0.1617,
+        "table": 0.14,
+        "recomputed": 0.14,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.3653,
-        "recomputed": 0.3653,
+        "table": 0.3563,
+        "recomputed": 0.3563,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4644,
-        "recomputed": 0.4644,
+        "table": 0.4608,
+        "recomputed": 0.4608,
         "ok": true
       },
       "mrr": {
-        "table": 0.2593,
-        "recomputed": 0.2593,
+        "table": 0.2431,
+        "recomputed": 0.2431,
+        "ok": true
+      }
+    },
+    "NYC_LR": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.703,
+        "recomputed": 0.703,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1434,
+        "recomputed": 0.1434,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3626,
+        "recomputed": 0.3626,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4634,
+        "recomputed": 0.4634,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2458,
+        "recomputed": 0.2458,
         "ok": true
       }
     },
@@ -227,28 +277,28 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7228,
-        "recomputed": 0.7228,
+        "table": 0.703,
+        "recomputed": 0.703,
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.1732,
-        "recomputed": 0.1732,
+        "table": 0.155,
+        "recomputed": 0.155,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.3746,
-        "recomputed": 0.3746,
+        "table": 0.3588,
+        "recomputed": 0.3588,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4671,
-        "recomputed": 0.4671,
+        "table": 0.456,
+        "recomputed": 0.456,
         "ok": true
       },
       "mrr": {
-        "table": 0.2688,
-        "recomputed": 0.2688,
+        "table": 0.251,
+        "recomputed": 0.251,
         "ok": true
       }
     },
@@ -259,8 +309,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7784,
-        "recomputed": 0.7784,
+        "table": 0.7636,
+        "recomputed": 0.7636,
         "ok": true
       },
       "recall_at_1": {
@@ -279,8 +329,8 @@
         "ok": true
       },
       "mrr": {
-        "table": 0.0537,
-        "recomputed": 0.0537,
+        "table": 0.0536,
+        "recomputed": 0.0536,
         "ok": true
       }
     },
@@ -291,8 +341,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7784,
-        "recomputed": 0.7784,
+        "table": 0.7636,
+        "recomputed": 0.7636,
         "ok": true
       },
       "recall_at_1": {
@@ -311,8 +361,8 @@
         "ok": true
       },
       "mrr": {
-        "table": 0.2495,
-        "recomputed": 0.2495,
+        "table": 0.2493,
+        "recomputed": 0.2493,
         "ok": true
       }
     },
@@ -323,8 +373,8 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7784,
-        "recomputed": 0.7784,
+        "table": 0.7636,
+        "recomputed": 0.7636,
         "ok": true
       },
       "recall_at_1": {
@@ -343,8 +393,8 @@
         "ok": true
       },
       "mrr": {
-        "table": 0.1539,
-        "recomputed": 0.1539,
+        "table": 0.1537,
+        "recomputed": 0.1537,
         "ok": true
       }
     },
@@ -355,28 +405,60 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7784,
-        "recomputed": 0.7784,
+        "table": 0.7636,
+        "recomputed": 0.7636,
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.1495,
-        "recomputed": 0.1495,
+        "table": 0.1383,
+        "recomputed": 0.1383,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.3648,
-        "recomputed": 0.3648,
+        "table": 0.3604,
+        "recomputed": 0.3604,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4686,
-        "recomputed": 0.4686,
+        "table": 0.4663,
+        "recomputed": 0.4663,
         "ok": true
       },
       "mrr": {
-        "table": 0.2533,
-        "recomputed": 0.2533,
+        "table": 0.2443,
+        "recomputed": 0.2443,
+        "ok": true
+      }
+    },
+    "TKY_LR": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7636,
+        "recomputed": 0.7636,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1425,
+        "recomputed": 0.1425,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.3785,
+        "recomputed": 0.3785,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.4837,
+        "recomputed": 0.4837,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2513,
+        "recomputed": 0.2513,
         "ok": true
       }
     },
@@ -387,28 +469,28 @@
         "ok": true
       },
       "candidate_recall": {
-        "table": 0.7784,
-        "recomputed": 0.7784,
+        "table": 0.7636,
+        "recomputed": 0.7636,
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.158,
-        "recomputed": 0.158,
+        "table": 0.1494,
+        "recomputed": 0.1494,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.3797,
-        "recomputed": 0.3797,
+        "table": 0.3704,
+        "recomputed": 0.3704,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4774,
-        "recomputed": 0.4774,
+        "table": 0.4719,
+        "recomputed": 0.4719,
         "ok": true
       },
       "mrr": {
-        "table": 0.2625,
-        "recomputed": 0.2625,
+        "table": 0.2533,
+        "recomputed": 0.2533,
         "ok": true
       }
     }

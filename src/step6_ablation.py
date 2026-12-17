@@ -18,7 +18,7 @@ from step4_methods import FEATS, CityData, iter_instances, _train_lr  # noqa: E4
 
 # The cache must be rebuilt whenever the feature engine changes.  Bump this
 # version (or use a new directory) instead of silently reusing stale features.
-CACHE_VERSION = "v2-2026-12"
+CACHE_VERSION = "v3-2026-12"
 CACHE = os.path.join(OUT_DIR, "cache", CACHE_VERSION)
 
 GROUPS = {

@@ -1,4 +1,4 @@
-"""Repair history rows that reach or pass the prediction timestamp.
+"""Repair split-history rows and refresh the causal query-time field.
 
 The original v1.0 instance builder used the previous array index as history,
 which could include an earlier-sorted check-in with the same timestamp as the
@@ -9,8 +9,10 @@ using the fixed rule:
     history = check-ins with timestamp < prediction_time
 
 It keeps the instance set (user, target time, true location, split) unchanged.
-Run it after ``step0_bootstrap.py`` on an older checkout; fresh repositories
-already carry the repaired ``data/final/*.csv.gz`` files.
+It also sets ``query_time`` to the last observed check-in time so the model never
+uses the target check-in's timestamp as a feature.  Run it after
+``step0_bootstrap.py`` on an older checkout; fresh repositories already carry
+the repaired ``data/final/*.csv.gz`` files.
 """
 from __future__ import annotations
 
@@ -85,6 +87,15 @@ def main() -> int:
         sp["hist_sequence"] = seq
         sp["hist_times"] = times_s
         sp["hist_len"] = lens
+        # Causal query time = last observed check-in.  The target time remains
+        # evaluation metadata only.
+        last_hist = sp["hist_times"].astype(str).str.rsplit(n=1).str[-1].astype("int64")
+        query_time = (pd.to_datetime(last_hist, unit="s", utc=True)
+                      .dt.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        if "query_time" in sp.columns:
+            sp["query_time"] = query_time
+        else:
+            sp.insert(2, "query_time", query_time)
         changed_before += repaired
         sp.to_csv(path, index=False)
         write_gz(path)

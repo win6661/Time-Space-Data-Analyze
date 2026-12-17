@@ -1,0 +1,55 @@
+# 课程大作业要求对照（下一地点推荐）
+
+来源：[期末大作业任务书](https://gaoyucen.github.io/spatiotemporal-data-course/assignments/final-project/index.html)（东北大学《时空数据分析与挖掘》，2026-12-17 查阅）。
+
+- 截止：**2026-12-22 18:00（北京时间）**
+- 形式：每组 4 人，提交一个 **≤100 MB 的 ZIP**，内含代码、PPT 和可选报告
+- 选题：下一地点推荐（Next-POI Recommendation）
+- 课程不要求复现参考论文，也不要求必须设置对比基线；本仓库仍保留 4 个基线方便分析
+
+## 1. 题目要求与当前实现
+
+任务书要求：
+
+> 给定用户截至当前的历史签到记录，包括访问地点和时间，预测其下一次可能访问的地点，输出候选地点的排序列表。用后续真实访问记录评价推荐结果。
+
+当前实现的对应关系：
+
+| 要求 | 当前实现 |
+|---|---|
+| 真实公开数据集 | Foursquare TSMC2014（NYC / TKY），清洗后约 80 万条签到，源码与数据说明见 `docs/DATA_AUDIT.md` |
+| 输入 | 截至 `query_time` 的历史签到；`query_time` 是该实例最后一条历史签到的时刻 |
+| 输出 | K=300 候选集内排序，输出 Top-10（`outputs/v1_predictions*.csv.gz`） |
+| 不使用未来 | `prediction_time` 是目标签到时间，仅用于切分/评价；不进入特征、排序或候选生成 |
+| 后续访问评价 | test 目标为时间上更晚的真实签到；Recall@k/MRR 用全部实例作分母 |
+| 候选地点范围 | 冻结 K=300，见 `docs/CANDIDATE_DEFINITION.md` |
+| 方法设计与实现 | 11 维手工特征 + 两阶段 LR + TF 的 RRF 融合，见 `docs/METHODS.md` |
+| 结果与分析 | 指标表、分桶、特征消融、候选 sweep、图与限制说明，见 `outputs/` 和 `docs/` |
+| 代码与运行说明 | `README.md`、`run_final.sh` / `run_final.ps1`、`requirements.txt` |
+
+## 2. 提交材料清单
+
+| 材料 | 状态 | 说明 |
+|---|---|---|
+| 代码 | 已完成主体 | 当前仓库；建议提交前用干净克隆再跑一遍 `run_final` |
+| 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
+| 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
+| PPT | 待小组完成 | 需要讲清问题、数据、方法、结果、分工 |
+| 报告（可选） | 待小组决定 | 可基于 `docs/` 的报告素材整理 |
+| 成员姓名/学号 | 待小组填写 | 提交问卷时填写 4 人信息 |
+
+## 3. 需要特别守住的口径
+
+1. `prediction_time` 不能作为模型输入。模型在 `query_time` 时刻只能看到截至该时刻（含这条历史签到）的签到。
+2. 训练、验证、测试按目标签到时间切分；评价用后续真实签到。
+3. 所有方法共用同一候选集、同一批实例、同一全实例分母。
+4. 原始 Foursquare 数据不随代码提交；在 `DATA_AUDIT.md` 中给出获取地址与使用范围。
+5. 最后打包前核对 ZIP 大小（≤100 MB），PPT/报告与代码中的数字保持一致。
+
+## 4. 打包提示（100 MB 限制）
+
+仓库跟踪文件约 **75 MB**（主要是 `data/final/*.csv.gz` 和压缩预测），提交前不要把
+`.git/`、`outputs/candidates/*.npz`、`outputs/cache/`、`v1_ranks_*.csv`、`data/raw/`
+或日志一起打进 ZIP；它们都可以由 `run_final` 重建。可以先用
+`git archive --format=zip -o submission-code.zip HEAD` 生成代码包，再把 PPT/报告加入，
+最后核对总大小不超过 **100 MB**。

@@ -3,7 +3,7 @@
   "split": "test",
   "instances": 31623,
   "K": 300,
-  "candidate_recall": 0.7228,
+  "candidate_recall": 0.703,
   "size_mean": 299.0,
   "size_p95": 300.0,
   "size_max": 300

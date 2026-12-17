@@ -1,7 +1,7 @@
 # 交接说明（成员 1 → 成员 2/3/4）
 
-> 本文件写给**后面接手的人**。当前版本 **v1.2（2026-12-17）**，已经修过一轮
-> 代码审计问题：指标分母、时区、分桶、候选集规则、可复现入口和接口校验。
+> 本文件写给**后面接手的人**。当前版本 **v1.3（2026-12-17）**，已经修过一轮
+> 代码审计问题，并按课程任务书把预测时间锚改为 `query_time`（最后一条历史签到）。
 > 目标仍然是：你不需要重新理解整个项目，就能跑起来、拿到数据、知道哪里可以改、哪里不能动。
 
 ---
@@ -77,7 +77,7 @@ python src/plot_figures.py
 ├── tools/
 │   ├── pack_outputs.py          # 生成仓库跟踪的 .csv.gz 副本
 │   ├── check_interface.py       # 输出 outputs/interface_check.json
-│   ├── rebuild_histories.py     # 修复旧版历史记录越过 prediction_time 的行
+│   ├── rebuild_histories.py     # 修复旧版历史并补充 query_time
 │   ├── get_file.py / download_resume.py
 │   └── probe_candidates.py
 ├── outputs/
@@ -105,7 +105,7 @@ python src/plot_figures.py
 
 ## 4. 你可以直接用的东西（接口，别自己重造）
 
-1. **`data/final/{train,val,test}.csv.gz`**：每行一个预测实例（`user_id, hist_sequence, prediction_time, true_location, hist_times, hist_len, city`）。`hist_sequence` 是 `venue_index` 空格分隔的序列（最多 30 个）；`hist_times` 严格早于 `prediction_time`，且按时间非降序排列。历史中的同一秒不同地点签到会保留为并列记录。
+1. **`data/final/{train,val,test}.csv.gz`**：每行一个预测实例（`user_id, hist_sequence, query_time, prediction_time, true_location, hist_times, hist_len, city`）。`hist_sequence` 是 `venue_index` 空格分隔的序列（最多 30 个）；`hist_times` 按时间非降序、严格早于 `prediction_time`，末项等于 `query_time`。`prediction_time` 是目标签到时刻，**不是模型输入**。
 2. **`data/final/processed_checkins.csv.gz`**：清洗后全量签到；**`data/final/venues.csv.gz`**：`venue_index` ↔ `venue_id`/坐标映射。
 3. **`outputs/candidates/<CITY>_<split>.npz`**：`step3_candidates.py` 生成；包含每实例 ≤300 个候选（`cand` 扁平 + `ptr` 指针）。由于体积大，不随仓库分发。
 4. **`outputs/v1_predictions.csv.gz`**：V1 的测试集预测（rank1..rank10，真实 `venue_id`）；`v1_predictions_val.csv.gz` 为验证集。
@@ -131,11 +131,11 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - **成员 2（建模）**：先跑 `step0_bootstrap.py` 和 `step3_candidates.py`，读候选集 NPZ 与
   `data/final/*.csv.gz`。所有方法必须复用同一份候选集、同一批实例和同一分母。
   当前 V1 的时段特征已改为**城市本地时区**（NYC `America/New_York`、TKY `Asia/Tokyo`）。
-  序列模型可以直接使用 `hist_sequence`/`hist_times`，但注意历史是 t 之前的全部签到
-  的最近 30 条。
+  序列模型可以直接使用 `hist_sequence`/`hist_times`，但注意历史是 `query_time` 时刻
+  可见的全部签到的最近 30 条；不得读取 `prediction_time` 做输入。
 - **成员 3（时间维度）**：`CityData` 使用城市 IANA 时区的 56 个 3 小时时段桶；
   旧的 UTC 版时段特征不要再复用。可以扩展工作日/周末、小时级、节假日等，
-  但时间先验必须只用训练窗口或预测时刻之前的数据。
+  但时间先验必须只用训练窗口或 `query_time` 之前的数据。
 - **成员 4（评估与报告）**：`v1_ranks_*.csv` 是配对检验的输入；
   分桶已改为按**训练窗口签到数**三分位，不是测试窗口活跃度。
   指标表 `outputs/metrics_table.csv` 可直接作为报告表格来源。
@@ -156,8 +156,8 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 2. **两个城市分别编号/切分**：`user_index`、`venue_index` 只在城市内唯一。
 3. **候选集未命中的实例**：`rank=0`，必须在 Recall@k / MRR 的全实例分母中计为失败。
 4. **时间特征时区**：统一按城市 IANA 时区换算，不能直接用 UTC 的小时/星期。
-5. **历史严格早于 t**：`hist_times[-1] < prediction_time`；`hist_len` 是严格早于
-   `prediction_time` 的历史签到条数（未截断）。同一秒的并发签到可作为并列记录存在。
+5. **目标时间不是输入**：`prediction_time` 只能用于切分/评价；模型的时间锚是
+   `query_time`（历史末项）。`hist_len` 是严格早于目标的签到条数（未截断）。
 6. **Windows 长任务**：建议用后台任务/前台脚本；内存建议 16GB 以上。
 7. **两阶段训练**：第二阶段硬负样本必须用与打分一致的标准化分数筛选。
 8. **默认融合权重**：`step4_methods.py` 现在默认 `BLEND_W=1.0`；换权重请在 val 上选，
@@ -166,14 +166,14 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 ## 8. 当前状态与后续 TODO
 
 - [x] 数据清洗、编号、时间切分（两城）
-- [x] 候选集（K=300，test 召回 NYC 0.7228 / TKY 0.7784）
-- [x] 4 个基线 + V1（11 维特征、两阶段 LR、RRF）
-- [x] 指标、分桶、消融、图、文档（v1.2 已重算）
+- [x] 候选集（K=300，test 召回 NYC 0.7030 / TKY 0.7636）
+- [x] 4 个基线 + V1（11 维特征、两阶段 LR、RRF；指标表另列 LR 单模型阶段）
+- [x] 指标、分桶、消融、图、文档（v1.3 已重算）
 - [x] 干净克隆重建 + 接口/指标自动校验 + 最小单测
 - [ ] 成员 2：序列模型（GRU/Transformer）
 - [ ] 成员 3：时间先验增强
 - [ ] 成员 4：显著性检验 + 最终报告
 
-> 仍需组内确认的研究假设：当前 `prediction_time` 是**目标下一次签到的发生时刻**，
-> `time`/`tbin` 等特征会使用这个时刻。如果课程要求“下一次签到时间也未知”的
-> 严格在线设定，需要重新定义任务并重做时间特征；这一点不是本轮代码修复能替代的。
+> 课程任务书要求只根据“截至当前的历史签到”预测下一地点；本版已按此执行。
+> 仍可改进的低风险项：`tbin` 的 venue×时段先验只用整个训练窗口估计，
+> 对训练窗口内早期实例不是严格逐时刻因果，见 `docs/LEAKAGE_CHECK.md`。

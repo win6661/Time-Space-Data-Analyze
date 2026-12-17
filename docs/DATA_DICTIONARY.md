@@ -1,6 +1,6 @@
 # 数据字典（DATA DICTIONARY）
 
-本文件说明 v1.2 所有数据文件的字段、取值与编码。**成员 2/3/4 请以本文件为准**，不要自行改动字段名或编码方式。
+本文件说明 v1.3 所有数据文件的字段、取值与编码。**成员 2/3/4 请以本文件为准**，不要自行改动字段名或编码方式。
 
 ## 1. 原始数据（可选）
 
@@ -44,13 +44,15 @@
 
 ## 3. 实例 `data/final/{train,val,test}.csv.gz`
 
-每一行是一个预测实例：用该用户在 `prediction_time` 之前的严格历史，预测下一次签到地点。
+每一行是一个预测实例：用该用户截至 `query_time` 的历史，预测下一次签到地点。
+`prediction_time` 是目标签到的真实时间，只用于切分与评价，不是特征输入。
 
 | 列 | 说明 |
 |---|---|
 | user_id | 原始用户 ID |
 | hist_sequence | 历史地点序列，`venue_index` 空格分隔，按时间先后排列，最多 30 个 |
-| prediction_time | 目标签到的时刻（UTC ISO8601）；**当前协议假设该时刻已知** |
+| query_time | 当前查询时刻（UTC ISO8601），等于最后一条历史签到的时刻 |
+| prediction_time | 目标签到的真实时刻（UTC ISO8601），仅用于切分/评价 |
 | true_location | 真值地点 `venue_index`（只用于评价） |
 | hist_times | 与 `hist_sequence` 一一对应的 UTC 秒，非降序，且每一项都严格 `< prediction_time` |
 | hist_len | 严格早于 `prediction_time` 的历史签到条数（未按 30 截断） |
@@ -58,6 +60,7 @@
 | city | `NYC` / `TKY` |
 
 同一用户同一秒的不同地点签到可能同时存在；历史允许时间并列，但不会包含目标秒的记录。
+`query_time` 必定严格早于 `prediction_time`，且等于 `hist_times` 的最后一项。
 
 ## 4. 候选集 `outputs/candidates/<CITY>_<split>.npz`
 
@@ -72,7 +75,7 @@ python src/step3_candidates.py NYC   # TKY 同理
 
 ## 5. 预测与指标
 
-- `outputs/v1_predictions.csv.gz`：`user_id, prediction_time, true_location, city, rank1..rank10, true_rank`。
+- `outputs/v1_predictions.csv.gz`：`user_id, query_time, prediction_time, true_location, city, rank1..rank10, true_rank`。
   `true_location`/`rankK` 均为真实 `venue_id`；`true_rank` 是 V1 下真值排名，0 表示真值不在候选集。
 - `outputs/v1_predictions_val.csv.gz`：验证集同格式。
 - `outputs/v1_ranks_<CITY>_<split>.csv`：各方法在同一实例上的排名，供配对检验/消融用。
@@ -88,5 +91,6 @@ python src/step3_candidates.py NYC   # TKY 同理
 
 - 所有时间戳一律 **UTC**；本地时段特征按城市 IANA 时区换算（含夏令时），
   一周内的 3 小时桶共 56 个（周一到周日 × 8）。
+- 模型特征/候选只使用 `query_time` 及更早的数据；`prediction_time` 不是输入。
 - pandas ≥ 3 的 datetime 精度可能是 `datetime64[us]`；统一用 `poi_common.epoch_s()` 取秒。
 - 距离单位 km；候选空间半径 1.5km，排序用 Haversine 距离。

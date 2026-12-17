@@ -66,13 +66,13 @@ def fig_metrics():
         return
     t = pd.read_csv(p)
     t = t[t.split == "test"]
-    methods = ["POP", "FREQ", "REC", "TF", "V1"]
+    methods = ["POP", "FREQ", "REC", "TF", "LR", "V1"]
     metrics = ["recall_at_1", "recall_at_5", "recall_at_10", "mrr"]
     labels = ["Recall@1", "Recall@5", "Recall@10", "MRR"]
     fig, axes = plt.subplots(1, 2, figsize=(12, 3.8), sharey=True)
     x = np.arange(len(methods))
     w = 0.2
-    colors = ["#8AB17D", "#E9C46A", "#F4A261", "#2A9D8F", "#264653"]
+    colors = ["#8AB17D", "#E9C46A", "#F4A261", "#2A9D8F", "#A78BFA", "#264653"]
     for ax, city in zip(axes, ("NYC", "TKY")):
         sub = t[t.city == city].set_index("method")
         for i, (m, lab) in enumerate(zip(metrics, labels)):

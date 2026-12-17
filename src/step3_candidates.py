@@ -2,7 +2,9 @@
 
 Frozen design (members 2/3 must not change the outputs of this file)
 --------------------------------------------------------------------
-For prediction time t the candidate set is filled in this priority order:
+For query time t (the timestamp of the last observed check-in; the target
+check-in's own timestamp is never used) the candidate set is filled in this
+priority order:
 
   1. REPEAT  : the user's own venues before t, by visit frequency desc,
                ties broken by most recent visit                       (<=150)
@@ -19,7 +21,8 @@ first-class metric.
 Outputs
 -------
 outputs/candidates/<CITY>_<split>.npz
-    inst (N,), user (N,), time (N,) int64 epoch s, true (N,) int32,
+    inst (N,), user (N,), query_time (N,), time (N, target_time) int64 epoch s,
+    true (N,) int32,
     cand (int32 flat, concatenated), ptr (N+1,) offsets into cand
 outputs/candidates/<CITY>_<split>_sample.csv   first 2000 rows, human readable
 """
@@ -78,9 +81,10 @@ def build(city: str, split: str):
             tops[day, :k] = nz[np.argsort(-cum[nz], kind="stable")[:k]]
 
     sp = pd.read_csv(os.path.join(SPLIT_DIR, f"{city}_{split}.csv"),
-                     parse_dates=["prediction_time"]).sort_values(
+                     parse_dates=["query_time", "prediction_time"]).sort_values(
         ["user_id", "prediction_time"]).reset_index(drop=True)
-    times = epoch_s(sp["prediction_time"])
+    query_times = epoch_s(sp["query_time"])
+    target_times = epoch_s(sp["prediction_time"])
     trues = sp["true_location"].to_numpy(np.int32)
     user_hist = {int(u): (g["venue_index"].to_numpy(np.int64), g["ts"].to_numpy())
                  for u, g in proc.groupby("user_id")}
@@ -97,8 +101,10 @@ def build(city: str, split: str):
         last_seen: dict[int, int] = {}
         ptr = 0
         for i in g.index.to_numpy():
-            t = int(times[i])
-            while ptr < len(us) and us[ptr] < t:
+            t = int(query_times[i])
+            # Include the last observed check-in (t == query_time), but never
+            # the target check-in, whose timestamp is strictly later.
+            while ptr < len(us) and us[ptr] <= t:
                 v = int(vs[ptr])
                 cnt[v] = cnt.get(v, 0) + 1
                 last_seen[v] = int(us[ptr])
@@ -153,13 +159,15 @@ def build(city: str, split: str):
     os.makedirs(os.path.dirname(base), exist_ok=True)
     np.savez_compressed(base + ".npz", inst=np.arange(len(sp), dtype=np.int32),
                         user=sp["user_id"].to_numpy(np.int32),
-                        time=times.astype(np.int64), true=trues,
+                        time=target_times.astype(np.int64),
+                        query_time=query_times.astype(np.int64), true=trues,
                         cand=cand, ptr=np.asarray(ptrs, dtype=np.int64))
 
     n0 = min(2000, len(sp))
     pd.DataFrame({
         "inst_id": np.arange(n0, dtype=np.int32),
         "user_id": sp["user_id"].to_numpy()[:n0],
+        "query_time": sp["query_time"].dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy()[:n0],
         "prediction_time": sp["prediction_time"].dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy()[:n0],
         "true_location": trues[:n0],
         "cand_ids": [" ".join(map(str, cand[ptrs[i]:ptrs[i + 1]])) for i in range(n0)],

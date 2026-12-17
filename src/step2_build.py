@@ -112,7 +112,7 @@ def build(city: str) -> dict:
 
     # ---- point-in-time instances -------------------------------------------
     df = df.sort_values(["user_index", "timestamp", "venue_index"]).reset_index(drop=True)
-    rows = {k: [] for k in ("user_index", "prediction_time", "true_location",
+    rows = {k: [] for k in ("user_index", "query_time", "prediction_time", "true_location",
                             "hist_venue", "hist_ts", "split", "hist_len")}
     counts = {"train": 0, "val": 0, "test": 0}
     skipped_short_history = 0
@@ -136,6 +136,10 @@ def build(city: str) -> dict:
             hv = v[lo:j]
             ht = t[lo:j]
             rows["user_index"].append(uid)
+            # The model may only know history through the last observed
+            # check-in.  The target check-in's timestamp is evaluation
+            # metadata and must not be used as a feature.
+            rows["query_time"].append(t[j - 1])
             rows["prediction_time"].append(t[i])
             rows["true_location"].append(v[i])
             rows["hist_venue"].append(" ".join(map(str, hv)))
@@ -155,6 +159,7 @@ def build(city: str) -> dict:
         out = pd.DataFrame({
             "user_id": users.set_index("user_index").loc[sub.user_index, "user_id"].to_numpy(),
             "hist_sequence": sub.hist_venue.to_numpy(),
+            "query_time": pd.to_datetime(sub.query_time).dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy(),
             "prediction_time": pd.to_datetime(sub.prediction_time).dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy(),
             "true_location": sub.true_location.to_numpy(),
             "hist_times": sub.hist_ts.to_numpy(),

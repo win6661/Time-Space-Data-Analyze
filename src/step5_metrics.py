@@ -17,7 +17,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from poi_common import OUT_DIR, LOG_DIR, PROC_DIR, save_json  # noqa: E402
 
-METHODS = ["POP", "FREQ", "REC", "TF", "V1"]
+METHODS = ["POP", "FREQ", "REC", "TF", "LR", "V1"]
 
 
 def metrics_from_ranks(ranks: np.ndarray) -> dict:

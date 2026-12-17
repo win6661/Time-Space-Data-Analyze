@@ -41,9 +41,11 @@ RRF_K = 60.0
 def load_split(city: str, split: str):
     z = np.load(os.path.join(OUT_DIR, "candidates", f"{city}_{split}.npz"))
     sp = pd.read_csv(os.path.join(SPLIT_DIR, f"{city}_{split}.csv"),
-                     parse_dates=["prediction_time"]).sort_values(
+                     parse_dates=["query_time", "prediction_time"]).sort_values(
         ["user_id", "prediction_time"]).reset_index(drop=True)
     assert np.array_equal(z["true"], sp["true_location"].to_numpy(np.int32))
+    assert np.array_equal(z["query_time"], epoch_s(sp["query_time"]))
+    assert np.array_equal(z["time"], epoch_s(sp["prediction_time"]))
     return z, sp
 
 
@@ -170,8 +172,8 @@ def iter_instances(city: str, split: str, cd=None):
         cd = CityData(city)
     z, _ = load_split(city, split)
     cand_flat, ptr = z["cand"], z["ptr"]
-    users, times, trues = z["user"], z["time"], z["true"]
-    query_bins = cd.bins_array(times)
+    users, query_times, trues = z["user"], z["query_time"], z["true"]
+    query_bins = cd.bins_array(query_times)
 
     bounds, start = {}, 0
     for j in range(1, len(users) + 1):
@@ -185,8 +187,9 @@ def iter_instances(city: str, split: str, cd=None):
         prev = -1
         hp = 0
         for i in range(lo, hi):
-            t = int(times[i])
-            while hp < len(hts) and hts[hp] < t:
+            t = int(query_times[i])
+            # Query time is the last observed check-in; include it in state.
+            while hp < len(hts) and hts[hp] <= t:
                 v = int(hist[hp])
                 cnt[v] = cnt.get(v, 0) + 1
                 if prev >= 0:
@@ -320,7 +323,9 @@ def apply(city: str, splits=("val", "test"), blend_w: float | None = None):
             row = dict(city=city, inst=int(i),
                        user_id=sp.at[i, "user_id"],
                        prediction_time=pd.Timestamp(sp.at[i, "prediction_time"]
-                                                   ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                                    ).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                       query_time=pd.Timestamp(sp.at[i, "query_time"]
+                                               ).strftime("%Y-%m-%dT%H:%M:%SZ"),
                        true_location=str(venue_id[true]), cand_size=int(len(cand)))
             for name, s in (("POP", s_pop), ("FREQ", s_freq), ("REC", s_rec),
                             ("TF", s_tf), ("LR", s_lr)):

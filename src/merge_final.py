@@ -6,10 +6,11 @@ data/final/processed_checkins.csv  user_id, venue_id, timestamp, lat, lon, city,
                                    user_index, venue_index, category_name, split_window
 data/final/train.csv, val.csv, test.csv
                                    user_id, hist_sequence (venue_index, space separated),
-                                   prediction_time (UTC ISO), true_location (venue_index),
+                                   query_time (UTC ISO), prediction_time (UTC ISO),
+                                   true_location (venue_index),
                                    hist_times, hist_len, city
 data/final/venues.csv              venue_index, venue_id, lat, lon, n_checkins, city
-outputs/v1_predictions.csv         user_id, prediction_time, true_location (venue_id),
+outputs/v1_predictions.csv         user_id, query_time, prediction_time, true_location (venue_id),
                                    rank1..rank10 (venue_id), true_rank, city
 outputs/v1_predictions_val.csv     same for the validation split
 """
@@ -60,6 +61,7 @@ def main():
             top = np.vstack([np.asarray(s.split(), dtype=object) for s in d["top10"]])
             pred = pd.DataFrame({
                 "user_id": d["user_id"],
+                "query_time": d["query_time"],
                 "prediction_time": d["prediction_time"],
                 "true_location": d["true_location"],
                 "city": c,

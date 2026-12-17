@@ -70,14 +70,14 @@ def main(city="NYC", n_sample=4000):
     n = 0
     for r in sp.itertuples(index=False):
         hist = [int(x) for x in str(r.hist_sequence).split()]
-        t = int(pd.Timestamp(r.prediction_time).timestamp())
+        t = int(pd.Timestamp(r.query_time).timestamp())
         true_v = int(r.true_location)
         day = min(int((t - day0) // DAY), n_days)
         n += 1
 
         recent10 = set(list(dict.fromkeys(reversed(hist)))[:10])
         vs, ts_u = user_pos[r.user_id]
-        past = vs[ts_u < t]
+        past = vs[ts_u <= t]
         cnt = pd.Series(past).value_counts()
         freq20 = set(cnt.index[:20])
         freq50 = set(cnt.index[:50])
