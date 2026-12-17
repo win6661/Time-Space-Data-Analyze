@@ -144,8 +144,12 @@ def fig_candidate():
     if not os.path.exists(p):
         return
     rows = json.load(open(p, encoding="utf-8"))
+    # The K-sweep rows all keep both the spatial and popular parts; strategy
+    # ablations (freq-only / freq+spatial / freq+popular) must not leak into
+    # this set.
     sweep = [r for r in rows if r["n_repeat"] == r["K"] // 2
-             and r.get("radius") == 1.5]
+             and r.get("radius") == 1.5
+             and r["n_spatial"] > 0 and r["pop_n"] > 0]
     strat = [r for r in rows if r not in sweep]
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
     ax = axes[0]
