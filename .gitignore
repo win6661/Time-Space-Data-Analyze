@@ -17,5 +17,7 @@ data/processed_unfiltered/
 CON
 __pycache__/
 *.pyc
+# PDC 流程协调文件（非交付物）
+pdc/
 logs/*.log
 logs/*.err

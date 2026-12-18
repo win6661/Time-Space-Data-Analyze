@@ -1,0 +1,42 @@
+{
+  "city": "NYC",
+  "loss_curve": [
+    {
+      "epoch": 1,
+      "loss": 5.733523,
+      "batches": 401,
+      "seconds": 43.9
+    },
+    {
+      "epoch": 2,
+      "loss": 4.500705,
+      "batches": 401,
+      "seconds": 44.5
+    },
+    {
+      "epoch": 3,
+      "loss": 4.043264,
+      "batches": 401,
+      "seconds": 44.3
+    },
+    {
+      "epoch": 4,
+      "loss": 3.763462,
+      "batches": 401,
+      "seconds": 45.0
+    }
+  ],
+  "wall_sec_fit": 213.7,
+  "n_train_instances": 155194,
+  "n_train_used": 102453,
+  "n_dropped_without_positive": 52741,
+  "sampling": "full",
+  "batch_size": 256,
+  "seed": 20261217,
+  "wall_sec_inference": {
+    "val": 8.0,
+    "test": 7.4
+  },
+  "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b",
+  "wall_sec_total": 229.1
+}

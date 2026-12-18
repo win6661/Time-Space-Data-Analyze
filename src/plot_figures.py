@@ -1,4 +1,9 @@
-"""Step 7: figures for the report / slides (matplotlib only, Chinese-safe fonts)."""
+"""Figures for the report / slides (matplotlib only, Chinese-safe fonts).
+
+The method lists are read from ``outputs/metrics_table.csv`` and
+``outputs/metrics_by_bucket.csv`` so that a newly registered method shows up
+in the figures without touching this file.
+"""
 from __future__ import annotations
 
 import json
@@ -13,12 +18,46 @@ import pandas as pd  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from poi_common import PROC_DIR, OUT_DIR, LOG_DIR, ROOT, epoch_s  # noqa: E402
+from method_registry import BASE_METHODS, EXTRA_METHODS, METHODS  # noqa: E402
 
 FIG = os.path.join(ROOT, "docs", "figures")
 plt.rcParams["font.sans-serif"] = ["Microsoft YaHei", "SimHei", "DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 
 C_NYC, C_TKY = "#2E5EAA", "#D1495B"
+
+#: colour cycle for the method bars / lines
+PALETTE = ["#8AB17D", "#E9C46A", "#F4A261", "#2A9D8F", "#A78BFA", "#264653",
+           "#C1121F", "#457B9D", "#6A994E", "#BC6C25"]
+
+#: bucket figure: the most informative baselines first, new methods appended
+BUCKET_PRIORITY = ["FREQ", "TF", "LR", "V1", "POP", "REC"]
+BUCKET_LIMIT = 6
+
+
+def ordered_methods(present) -> list:
+    """Registered methods that are present, in registry order."""
+    present = set(present)
+    return [m for m in METHODS if m in present]
+
+
+def select_bucket_methods(present, limit: int = BUCKET_LIMIT) -> list:
+    """At most ``limit`` lines for the bucket figure.
+
+    The baseline methods come first (most informative first), the new methods
+    are appended, and at least one new method is always kept so that a freshly
+    added method is visible in the figure.
+    """
+    present = set(present)
+    extras = [m for m in EXTRA_METHODS if m in present]
+    sel = [m for m in BUCKET_PRIORITY if m in present][:max(0, limit - len(extras))]
+    sel += extras
+    for m in ordered_methods(present):
+        if len(sel) >= limit:
+            break
+        if m not in sel:
+            sel.append(m)
+    return sel[:limit]
 
 
 def load_proc(city):
@@ -66,18 +105,21 @@ def fig_metrics():
         return
     t = pd.read_csv(p)
     t = t[t.split == "test"]
-    methods = ["POP", "FREQ", "REC", "TF", "LR", "V1"]
+    methods = ordered_methods(t["method"])
+    if not methods:
+        return
     metrics = ["recall_at_1", "recall_at_5", "recall_at_10", "mrr"]
     labels = ["Recall@1", "Recall@5", "Recall@10", "MRR"]
-    fig, axes = plt.subplots(1, 2, figsize=(12, 3.8), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(max(9.0, 1.7 * len(methods)), 3.8),
+                             sharey=True)
     x = np.arange(len(methods))
-    w = 0.2
-    colors = ["#8AB17D", "#E9C46A", "#F4A261", "#2A9D8F", "#A78BFA", "#264653"]
+    w = 0.8 / len(metrics)
     for ax, city in zip(axes, ("NYC", "TKY")):
         sub = t[t.city == city].set_index("method")
         for i, (m, lab) in enumerate(zip(metrics, labels)):
             vals = [sub.loc[x_, m] if x_ in sub.index else 0 for x_ in methods]
-            ax.bar(x + (i - 1.5) * w, vals, w, label=lab, color=colors[i])
+            ax.bar(x + (i - (len(metrics) - 1) / 2) * w, vals, w, label=lab,
+                   color=PALETTE[i % len(PALETTE)])
         ax.set_xticks(x)
         ax.set_xticklabels(methods)
         ax.set_title(f"{city}（test）")
@@ -94,14 +136,19 @@ def fig_bucket():
     if not os.path.exists(p):
         return
     t = pd.read_csv(p)
-    methods = ["FREQ", "TF", "V1"]
+    present = set(t["method"])
+    methods = select_bucket_methods(present, BUCKET_LIMIT)
+    if not methods:
+        return
+    truncated = len(ordered_methods(present)) > len(methods)
+    note = f"（展示 {len(methods)}/{len(ordered_methods(present))} 个方法）" if truncated else ""
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), sharey=True)
     for ax, city in zip(axes, ("NYC", "TKY")):
         sub = t[(t.city == city) & (t.method.isin(methods))]
-        for m, c in zip(methods, ("#E9C46A", "#2A9D8F", "#264653")):
+        for m, c in zip(methods, PALETTE):
             s = sub[sub.method == m].set_index("bucket").reindex(["cold", "warm", "hot"])
             ax.plot(s.index, s["recall_at_5"], "o-", color=c, label=m)
-        ax.set_title(f"{city}：按训练窗口活跃度分桶的 Recall@5")
+        ax.set_title(f"{city}：按训练窗口活跃度分桶的 Recall@5{note}")
         ax.set_xlabel("训练窗口活跃度（cold=低频, hot=高频）")
         ax.grid(alpha=0.3)
         ax.legend(fontsize=8)

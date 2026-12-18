@@ -302,6 +302,38 @@
         "ok": true
       }
     },
+    "NYC_GRU": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.703,
+        "recomputed": 0.703,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1057,
+        "recomputed": 0.1057,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2244,
+        "recomputed": 0.2244,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.2825,
+        "recomputed": 0.2825,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.167,
+        "recomputed": 0.167,
+        "ok": true
+      }
+    },
     "TKY_POP": {
       "n": {
         "table": 82270.0,
@@ -491,6 +523,38 @@
       "mrr": {
         "table": 0.2533,
         "recomputed": 0.2533,
+        "ok": true
+      }
+    },
+    "TKY_GRU": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7636,
+        "recomputed": 0.7636,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1138,
+        "recomputed": 0.1138,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2678,
+        "recomputed": 0.2678,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.3393,
+        "recomputed": 0.3393,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1903,
+        "recomputed": 0.1903,
         "ok": true
       }
     }

@@ -8,7 +8,12 @@ exist.  This tool produces that evidence.  It validates:
 * candidate arrays: row alignment, query/target time alignment, pointer
   monotonicity, candidate size and ground-truth alignment;
 * scored metrics: the shipped test metrics match a fresh recomputation from
-  ``v1_ranks_*_test.csv`` using the all-instance denominator.
+  the rank files of every registered method, using the all-instance
+  denominator.
+
+A missing method (no rank column, or no row in ``metrics_table.csv``) is
+reported as a *graceful* failure with an explicit message - never as a bare
+``IndexError`` traceback.
 
 Exit code is non-zero if any hard check fails.
 """
@@ -25,12 +30,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 from poi_common import epoch_s  # noqa: E402
 from step5_metrics import metrics_from_ranks  # noqa: E402
+from method_registry import CITIES, METHODS, load_rank_frame, rank_column  # noqa: E402
 
 FINAL = os.path.join(ROOT, "data", "final")
 OUT = os.path.join(ROOT, "outputs")
 CAND = os.path.join(OUT, "candidates")
 SPLITS = ("train", "val", "test")
-CITIES = ("NYC", "TKY")
 
 
 def check_histories(df: pd.DataFrame) -> dict:
@@ -64,6 +69,50 @@ def check_histories(df: pd.DataFrame) -> dict:
         adjacent_equal_timestamps=ties,
         max_history_length=int(seq_len.max()),
     )
+
+
+def check_metric_tables(frames: dict, tab: pd.DataFrame) -> tuple:
+    """Compare the shipped metrics table with a fresh recomputation.
+
+    ``frames`` maps city -> merged rank frame of the *test* split.  Returns
+    ``(details, ok)``; a method that is missing on either side is reported as
+    an ``error`` entry instead of raising.
+    """
+    details = {}
+    ok = True
+    for city in CITIES:
+        df = frames.get(city)
+        for method in METHODS:
+            key = f"{city}_{method}"
+            col = rank_column(method)
+            if df is None:
+                details[key] = {"error": f"method {method}: no rank frame for {city}"}
+                ok = False
+                continue
+            if col not in df.columns:
+                details[key] = {"error": f"method {method}: missing column {col} "
+                                         f"in the rank file of {city}"}
+                ok = False
+                continue
+            rows = tab[(tab.city == city) & (tab.split == "test")
+                       & (tab.method == method)]
+            if rows.empty:
+                details[key] = {"error": f"method {method}: missing from metrics_table.csv"}
+                ok = False
+                continue
+            row = rows.iloc[0]
+            met = metrics_from_ranks(df[col].to_numpy())
+            compare = ("n", "candidate_recall", "recall_at_1", "recall_at_5",
+                       "recall_at_10", "mrr")
+            details[key] = {}
+            for field in compare:
+                expected = row[field]
+                got = met[field]
+                good = bool(abs(float(expected) - float(got)) <= 1e-9)
+                details[key][field] = dict(table=float(expected),
+                                           recomputed=float(got), ok=good)
+                ok = ok and good
+    return details, ok
 
 
 def main() -> int:
@@ -138,33 +187,30 @@ def main() -> int:
             report["ok"] = report["ok"] and info["ok"]
 
     tab = pd.read_csv(os.path.join(OUT, "metrics_table.csv"))
-    recomputed = {}
+    rank_frames = {}
     for city in CITIES:
-        ranks = pd.read_csv(os.path.join(OUT, f"v1_ranks_{city}_test.csv"))
-        for method in ("POP", "FREQ", "REC", "TF", "LR", "V1"):
-            met = metrics_from_ranks(ranks[f"rank_{method}"].to_numpy())
-            row = tab[(tab.city == city) & (tab.split == "test")
-                      & (tab.method == method)].iloc[0]
-            compare = ("n", "candidate_recall", "recall_at_1", "recall_at_5",
-                       "recall_at_10", "mrr")
-            key = f"{city}_{method}"
-            recomputed[key] = {}
-            for field in compare:
-                expected = row[field]
-                got = met[field]
-                ok = bool(abs(float(expected) - float(got)) <= 1e-9)
-                recomputed[key][field] = dict(table=float(expected),
-                                              recomputed=float(got), ok=ok)
-                report["ok"] = report["ok"] and ok
-    report["metrics"] = recomputed
+        try:
+            rank_frames[city] = load_rank_frame(city, "test", out_dir=OUT)
+        except Exception as exc:
+            rank_frames[city] = None
+            report["ok"] = False
+            report["metrics"][f"{city}_load_error"] = {"error": str(exc)}
+    details, metrics_ok = check_metric_tables(rank_frames, tab)
+    report["metrics"].update(details)
+    report["ok"] = report["ok"] and metrics_ok
 
     os.makedirs(OUT, exist_ok=True)
     out_path = os.path.join(OUT, "interface_check.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
 
-    print("interface check:", "PASS" if report["ok"] else "FAIL")
+    if not report["ok"]:
+        for key, val in report["metrics"].items():
+            if isinstance(val, dict) and "error" in val:
+                print(f"[fail] {key}: {val['error']}")
     print("wrote", out_path)
+    # the verdict is the *last* line on purpose: run_final.* ends with it
+    print("interface check:", "PASS" if report["ok"] else "FAIL")
     return 0 if report["ok"] else 1
 
 
