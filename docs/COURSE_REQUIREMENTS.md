@@ -23,7 +23,7 @@
 |---|---|
 | 真实公开数据集 | Foursquare TSMC2014（NYC / TKY），清洗后约 80 万条签到，源码与数据说明见 `docs/DATA_AUDIT.md` |
 | 输入 | 截至 `query_time` 的历史签到；`query_time` 是该实例最后一条历史签到的时刻 |
-| 输出 | K=300 候选集内排序，输出 Top-10（`outputs/v1_predictions*.csv.gz`） |
+| 输出 | K=300 候选集内排序；V1 的 Top-10 示例见 `outputs/v1_predictions*.csv.gz`，最终方法 HYBRID 的 Top-10 见 `outputs/hybrid_predictions*.csv.gz` |
 | 不使用未来 | `prediction_time` 是目标签到时间，仅用于切分/评价；不进入特征、排序或候选生成 |
 | 后续访问评价 | test 目标为时间上更晚的真实签到；Recall@k/MRR 用全部实例作分母 |
 | 候选地点范围 | 冻结 K=300，见 `docs/CANDIDATE_DEFINITION.md` |
@@ -35,11 +35,11 @@
 
 | 材料 | 状态 | 说明 |
 |---|---|---|
-| 代码 | 已完成 | 当前仓库；已用干净克隆/全链路复核（`run_final.ps1` 退出码 0，接口校验 PASS） |
+| 代码 | 已完成 | 当前仓库；全链路复核（`run_final.ps1` 退出码 0、接口校验 PASS；STRONG/HYBRID/V2 因已有产物按幂等跳过训练，见报告 §11.3） |
 | 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
 | 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
-| PPT | 已完成 | `docs/汇报PPT.pptx`（18 页）+ `docs/汇报PPT_讲稿.md`；讲清问题、数据、方法、结果与分工；成员姓名待填写 |
-| 报告（可选） | 已完成 | `docs/FINAL_REPORT.md`；成员姓名/学号待填写 |
+| PPT | 已完成（成员信息待填） | `docs/汇报PPT.pptx`（18 页）+ `docs/汇报PPT_讲稿.md`；讲清问题、数据、方法、结果与分工 |
+| 报告（可选） | 已完成（成员信息待填） | `docs/FINAL_REPORT.md` |
 | 成员姓名/学号 | 待小组填写 | 提交问卷时填写 4 人信息 |
 
 ## 3. 需要特别守住的口径
@@ -59,6 +59,6 @@
 
 仓库跟踪文件约 **82 MB**（主要是 `data/final/*.csv.gz` 和压缩预测，已含报告、PPT 与讲稿），提交前不要把
 `.git/`、`outputs/candidates/*.npz`、`outputs/cache/`、`v1_ranks_*.csv`、`data/raw/`
-或日志一起打进 ZIP；它们都可以由 `run_final` 重建。可以先用
-`git archive --format=zip --prefix=next-poi-recommendation/ -o submission.zip HEAD`
-生成提交包（报告、PPT、讲稿已入库，会一并包含），最后核对总大小不超过 **100 MB**。
+或日志一起打进 ZIP；它们都可以由 `run_final` 重建。最终提交包用
+`git archive --format=zip -o "C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip" HEAD`
+生成（包内报告、PPT、讲稿均已入库），最后核对总大小不超过 **100 MB**。

@@ -133,7 +133,7 @@ z(c) = \sum_m w_m \, z_m(c)$$
   原因是 TKY 上最优组合引入了**序列模型** `TRANSFORMER`，
   它与特征型方法的错误确实互补。
 * **穷举搜索确认贪心不是局部最优**：`deep-ensemble` 子命令枚举了
-  NYC 693 个、TKY 1386 个（1/2/3 成员 × 权重 0.5/1/2）组合，
+NYC 693 个、TKY 693 个（1/2/3 成员 × 权重 0.5/1/2）组合，
   两城的**最优组合与贪心选出的一致** —— 贪心没有漏解，
   也因此可以确定"融合在本数据集上无法超越 V1"是一个**结构性的结论**
   而不是搜索不充分。
@@ -409,16 +409,20 @@ NYC 上为负）。
 ## 9. 复现方式
 
 ```bash
-python src/step9_strong.py snapshot                 # 冻结排名文件/检查点
+python src/step9_strong.py snapshot --force         # 冻结/刷新排名文件与检查点
 python src/step9_strong.py features --city NYC,TKY --split train,val,test
-python src/step9_strong.py ensemble --city NYC,TKY --steps 6 --refine   # 路线 A
+python src/step9_strong.py ensemble --city NYC,TKY --steps 6 --refine   # 路线 A（默认权重 0.25/0.5/1/2/4，k 10/30/60）
 python src/step9_strong.py distill  --city NYC,TKY                     # 路线 B
 python src/step9_strong.py transformer --city NYC,TKY --variants lora,full  # 路线 D
-python src/step9_strong.py hybrid   --city NYC,TKY                     # 路线 E
+python src/step9_strong.py hybrid   --city NYC                         # 路线 E（NYC 全量）
+python src/step9_strong.py hybrid   --city TKY --max-train 100000      # 路线 E（TKY 子采样，与报告一致）
 python src/step9_strong.py tune      --city NYC,TKY                     # 路线 C（未实施，可跑）
 python src/step9_strong.py report                                    # 汇总三张表
 python -m unittest discover -s tests                                # 不变量测试
 ```
+
+> `fit_lrnb` 会优先读取随仓库分发的 `logs/strong_lrnb_<CITY>.json`（已训练的两阶段 LR 权重）；
+> 如需从零重训该组件，先删除这两个 JSON。其余 STRONG/HYBRID/V2 训练路径按上表重跑。
 
 ### 9.1 工程注意事项（复现时会踩到的坑）
 

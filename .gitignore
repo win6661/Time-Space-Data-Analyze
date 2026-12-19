@@ -9,6 +9,7 @@ outputs/candidates/*_test.csv
 outputs/candidates/*_train.csv
 outputs/candidates/*_val.csv
 outputs/v1_predictions*.csv
+outputs/hybrid_predictions*.csv
 outputs/v1_ranks_*.csv
 outputs/cache/
 data/splits/

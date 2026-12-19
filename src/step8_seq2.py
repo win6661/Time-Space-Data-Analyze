@@ -426,7 +426,8 @@ def train_transformer(city: str, cfg: dict, max_train: int | None = None,
     return model, history
 
 
-def load_or_train_transformer(city: str, cfg: dict, retrain: bool = False) -> tuple:
+def load_or_train_transformer(city: str, cfg: dict, retrain: bool = False,
+                              max_train: int | None = None) -> tuple:
     """Load the cached R2-B checkpoint (or train it once)."""
     os.makedirs(SEQ2_DIR, exist_ok=True)
     ckpt = os.path.join(SEQ2_DIR, f"{city}_transformer.pt")
@@ -439,7 +440,7 @@ def load_or_train_transformer(city: str, cfg: dict, retrain: bool = False) -> tu
         model.load_state_dict(blob["state_dict"])
         model.eval()
         return model, blob["history"], blob["config"]
-    model, history = train_transformer(city, cfg)
+    model, history = train_transformer(city, cfg, max_train=max_train)
     torch.save(dict(state_dict=model.state_dict(), config=dict(cfg),
                     history=history, city=city), ckpt)
     return model, history, dict(cfg)
@@ -952,7 +953,8 @@ def cmd_fit_transformer(args) -> int:
     city = args.city
     cfg = dict(TRANSFORMER_CONFIG)
     model, history, cfg = load_or_train_transformer(
-        city, cfg, retrain=bool(getattr(args, "retrain_transformer", False)))
+        city, cfg, retrain=bool(getattr(args, "retrain_transformer", False)),
+        max_train=getattr(args, "max_train", None))
     record = dict(city=city, method="TRANSFORMER",
                   route="pure sequence (self-attention encoder)", config=cfg,
                   n_train_instances=history["n_train_instances"],

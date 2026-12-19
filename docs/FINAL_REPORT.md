@@ -5,9 +5,10 @@
 **版本**：v1.5（2026-12-19）
 **报告撰写**：成员 4（评测、显著性检验与报告线）
 
-> **数字口径声明**：本报告中每一个数值都取自仓库 `outputs/`（或 `logs/`）下由脚本实际运行产生的文件，
+> **数字口径声明**：本报告的指标与实验结果数值均取自工作区 `outputs/`（或本地 `logs/`）下由脚本实际运行产生的文件，
 > 没有任何估算、手写或凭记忆填写的数字。每张表下方均标注了出处文件；
-> 抽查核对结果见 `pdc/202612172143_final_coursework/do_final_report.md`。
+> 核对索引见附录 A。`logs/*.log` 为本地运行日志，按提交规范不随 ZIP 分发，
+> 指标与表格均可由 `outputs/` 与 `run_final` 复算。
 >
 > **诚实性声明**：没有增益的路线一律写"无增益"并给出原因；
 > 统计显著但实际幅度可忽略的差异，一律同时给出 p 值与效应量，不把"显著"写成"重要"。
@@ -51,7 +52,7 @@
 | 项 | 本作业的定义 |
 |---|---|
 | **输入** | 用户 u 截至**查询时刻** `query_time`（该实例最后一条历史签到的时刻）的全部历史签到：地点序列 + 时间序列（最多取最近 30 条） |
-| **输出** | 在**冻结的 K=300 候选集**内对候选地点排序，输出 Top-10 推荐列表（`outputs/v1_predictions*.csv.gz`） |
+| **输出** | 在**冻结的 K=300 候选集**内对候选地点排序；V1 的 Top-10 接口示例见 `outputs/v1_predictions*.csv.gz`，最终方法 HYBRID 的 Top-10 预测见 `outputs/hybrid_predictions*.csv.gz` |
 | **禁止输入** | 目标下一次签到的真实时刻 `prediction_time` —— **只用于按时间切分与评价**，不进入特征、候选生成或排序 |
 | **评测** | 用时间上更晚的真实签到作为真值；`Recall@1/5/10` 与 `MRR`，**分母 = 全部实例**；真值不在候选集内（`rank = 0`）**计为失败** |
 
@@ -65,7 +66,7 @@
 - **数据公开且规范**：TSMC2014 是时空推荐领域引用最多的公开签到数据集之一，
   原始文件为 8 列无表头的 CSV（`userId, venueId, venueCategoryId, venueCategory,
   latitude, longitude, timezoneOffset, utcTimestamp`），两座城市 NYC / TKY 覆盖
-  2012-04 至 2013-02，含 3,000+ 个地点类目，长尾结构真实。
+  2012-04 至 2013-02；清洗后两城分别含 400 / 385 个地点类目，长尾结构真实。
 - **任务经典、可对照**：FoursNYC/TKY 已被 GNPR 系列工作（课程任务书指定的参考方向）、
   LSTPM、Flashback 等大量工作用作 next-POI benchmark，方法选择有明确的"主流做法"可参照。
 - **规模适中、可完整复现**：清洗后两城合计约 79.8 万条签到，**纯 CPU、单机、无 GPU**
@@ -282,7 +283,10 @@ $$\mathcal{L} = -\sum_{i \in \mathcal{T}} \log \frac{\exp\big(s^{(i)}_{k^*_i}\bi
 **动机**：自检发现 V1 的第 10 维特征 `tbin`（地点 × 本地 3 小时周桶先验）是用
 **整个训练窗口一次性估计**的。对训练窗口内的早期实例，`tbin` 的计数里含有该实例
 `query_time` **之后**发生的签到 —— 训练特征不是严格逐时刻因果的。
-对 val/test 实例没有这个问题（训练窗整体早于 val/test），但训练期口径不干净。
+按目标时间切分后，val/test 中仍有少量实例的 `query_time` 早于训练窗口结束
+（NYC val 902/32156、TKY val 2042/84064；NYC test 27/31623、TKY test 41/82270），
+这些实例的 `tbin` 会使用 `query_time` 之后、训练窗口内的签到。V1/LR 的这 4 个子集
+不是严格逐时刻因果；最终方法 HYBRID、V2（`full`）和 STRONG 不使用 `tbin`，主结论不受影响。
 
 **V2 的做法**：把第 10 维换成 `tbin_causal`，对每个实例在**该实例 `query_time` 之前**
 重新统计"地点 × 时段桶"计数，并给出**同公式、同平滑常数**的对比量：
@@ -313,6 +317,8 @@ gb_before_t[b] = (count(*, bin=b, ts<t) + 1) / (count(*, ts<t) + N_BINS)
 
 **实现要点**：V1 的 `tbin` 与 V2 的 `tbin_causal` **并存**（特征矩阵第 10 / 11 列），
 `src/step4_methods.py` 一行未改 —— V1 的可复现性完全保留。
+V2 最终模型只在严格因果变体中选择；含旧 `tbin` 的 `v1_replica` 仅作为诊断行，
+代码中已显式排除。
 
 ### 3.5 融合线：STRONG（严格因果多方法 RRF 融合）
 
@@ -348,6 +354,8 @@ val 选出的唯一组合：
 **结构**：
 
 - **用户表示**：GRU 编码器对历史签到的隐藏状态 $h_u \in \mathbb{R}^{64}$（只编码截至 `query_time` 的历史）；
+  （该编码器是 HYBRID 内部联合训练的用户编码器，与成员 2 的 GRU 同结构/同数据接口，
+  但不加载其已训练权重。）
 - **候选表示**：严格因果特征块的全部 10 个特征
   （`freq, rec, trans, spatial, pop, time, cat, share, top1, hg`，**不含 `tbin`**），
   标准化常数只来自 **train 折**（前 2,000 个实例）；
@@ -408,7 +416,7 @@ $$s(u, c) = \text{MLP}\big([\, h_u \,\Vert\, \phi(c)\,]\big)$$
 | TKY | test | **0.7636** | 299.9 | 300 | 300 |
 | 合并 | test | **0.7468** | — | — | — |
 
-> 出处：train/val 行见 `logs/run_final_bash_r4.log`（step3 实际输出）；
+> 出处：train 行见 `logs/candidates_NYC_train.json`、`logs/candidates_TKY_train.json`；
 > val/test 行同时见 `outputs/metrics_table.csv` 的 `candidate_recall` 列与
 > `docs/CANDIDATE_DEFINITION.md` §4。
 
@@ -416,14 +424,17 @@ $$s(u, c) = \text{MLP}\big([\, h_u \,\Vert\, \phi(c)\,]\big)$$
 图见 `docs/figures/fig6_candidate_set.png`）：K = 20/50/100/200/300/500 的召回为
 0.4616 / 0.5719 / 0.6274 / 0.6617 / **0.6727** / 0.6832 —— K = 300 是"召回-成本"折中点
 （300→500 只多约 1.1 pt 召回，排序成本线性增长）。
+K = 300 是候选上限；个别实例因可用候选不足 300 会少于 300，召回按实际候选集合计算。
 
 ### 4.2 指标口径
 
 - `Recall@k (k = 1/5/10)` 与 `MRR` 的**分母是全部实例**；
 - 真值不在候选集内 → `rank = 0` → **计为失败**（该实例对所有方法一律为 0）；
 - `candidate_recall` 单独报告，作为所有排序方法的硬天花板；
-- 分桶（cold/warm/hot）按**训练窗口签到数三分位**切分，与 `src/step5_metrics.py` **代码级共享**，
-  不可能漂移。
+- 并列分数采用稳定候选顺序下的**乐观名次**：`rank = 1 + #{score > true_score}`，
+  同分候选不会把真值排后。规则对所有方法一致，但对 POP/FREQ/TF 等离散分数方法更偏乐观。
+- 分桶（cold/warm/hot）按**训练窗口签到数三分位**切分（阈值取测试实例所用用户集合的分位数；
+  仅用于分析分桶，不进入模型/排序/特征选择），与 `src/step5_metrics.py` **代码级共享**。
 
 ### 4.3 训练与选择纪律
 
@@ -464,12 +475,12 @@ $$s(u, c) = \text{MLP}\big([\, h_u \,\Vert\, \phi(c)\,]\big)$$
 | 3 | V2 | 0.1508 | 0.3677 | 0.4691 | 0.2530 | 严格因果时间先验 |
 | 4 | V1 | 0.1510 | 0.3672 | 0.4675 | 0.2526 | 11 维特征 + 两阶段 LR + RRF(LR, TF) |
 | 5 | LR | 0.1427 | **0.3741** | 0.4780 | 0.2498 | 单模型两阶段 LR |
-| 6 | FREQ | 0.1449 | 0.3626 | 0.4706 | 0.2489 | 热度基线 |
-| 7 | TF | 0.1388 | 0.3592 | 0.4648 | 0.2439 | 时间衰减基线 |
+| 6 | FREQ | 0.1449 | 0.3626 | 0.4706 | 0.2489 | 个人频次基线 |
+| 7 | TF | 0.1388 | 0.3592 | 0.4648 | 0.2439 | 频次×时段匹配基线 |
 | 8 | TRANSFORMER | 0.1308 | 0.2762 | 0.3372 | 0.2030 | 纯自注意力序列模型 |
 | 9 | SEQ2 | 0.1171 | 0.2702 | 0.3378 | 0.1927 | GRU + 冷门兜底融合 |
 | 10 | GRU | 0.1115 | 0.2558 | 0.3235 | 0.1838 | GRU 序列模型 |
-| 11 | REC | 0.0603 | 0.2478 | 0.3718 | 0.1552 | 常见地点基线 |
+| 11 | REC | 0.0603 | 0.2478 | 0.3718 | 0.1552 | 最近访问基线 |
 | 12 | POP | 0.0174 | 0.0620 | 0.0821 | 0.0432 | 全局热度基线 |
 
 > 出处：`outputs/metrics_pooled_test.csv`（12 行，与上表逐格一致；排名按 MRR 排列）。
@@ -500,7 +511,8 @@ $$s(u, c) = \text{MLP}\big([\, h_u \,\Vert\, \phi(c)\,]\big)$$
 
 ### 5.2 分桶分析（用户活跃度：cold / warm / hot）
 
-分桶依据：**训练窗口签到数三分位**（不用任何未来信息）。
+分桶依据：**训练窗口签到数三分位**；阈值取测试实例所用用户集合的分位数。
+分桶只用于分析，不进入模型、特征或排序；阈值依赖测试分布，但所有方法共用同一分桶。
 出处：`outputs/metrics_by_bucket.csv`（2 城 × 3 桶 × 12 方法 = 72 行）。
 
 **test 上的 Recall@5**（`docs/figures/fig4_bucket_recall5.png` 展示其中 6/12 个方法）：
@@ -541,9 +553,9 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 
 | 城市 | 桶 | n | HYBRID MRR | V1 MRR | Δ(V1 − HYBRID) | p(Holm) | d_z |
 |---|---|---|---|---|---|---|---|
-| NYC | venue_cold | 6,470 | 0.1013 | 0.0733 | −0.02798 | 5.40e−60 | −0.183 |
-| NYC | venue_warm | 25,153 | 0.3217 | 0.2967 | −0.02501 | 2.83e−82 | −0.109 |
-| TKY | venue_cold | 7,683 | 0.0438 | 0.0275 | −0.01630 | 1.21e−45 | −0.143 |
+| NYC | venue_cold | 6,470 | 0.1013 | 0.0733 | −0.02798 | 9.18e−59 | −0.183 |
+| NYC | venue_warm | 25,153 | 0.3217 | 0.2967 | −0.02501 | 4.81e−81 | −0.109 |
+| TKY | venue_cold | 7,683 | 0.0438 | 0.0275 | −0.01630 | 2.90e−44 | −0.143 |
 | TKY | venue_warm | 74,587 | 0.3209 | 0.2765 | −0.04441 | 0.000e+00 | −0.169 |
 
 **结论**：HYBRID 在 venue_cold 与 venue_warm 两个桶上都显著优于 V1
@@ -614,7 +626,7 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 
 **根因诊断**：兜底里的流行度项是**全局标准化**的 `z_pop`，而冷门地点的定义就是"训练窗零签到"，
 其 `pop` 天然低于训练候选集的平均水平，于是 `z_pop` 对它们**系统性地为负**
-（实测 NYC 冷门候选 `z_pop` 均值 **−1.158**、99.8%/96.4% 的冷门候选 `z_pop ≤ 0`；
+（实测 NYC / TKY 冷门候选 `z_pop` 均值 **−1.158 / −1.226**、96.4% / 99.8% 的冷门候选 `z_pop ≤ 0`；
 暖候选均值 +0.368 / +0.277）。于是在 `scope = all` 下，融合层实际上在**给冷门地点降权**，
 与"兜底"的意图相反。**这不是实现 bug，而是冻结口径的必然结果。**
 
@@ -652,6 +664,8 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 #### 5.4.5 蒸馏与 RRF 融合：相对 V1 无增益
 
 出处：`outputs/strong_ablation.csv`（route = A / B）、`outputs/strong_pooled_test.csv`。
+注：`strong_pooled_test.csv` 是 STRONG 轨道的辅助表（含未注册的 DISTILL、不含 V2），
+12 个注册方法的主表以 `outputs/metrics_pooled_test.csv` 为准。
 
 | 路线 | 城市 | val MRR | test MRR | 相对同结构对照 |
 |---|---|---|---|---|
@@ -669,7 +683,7 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 - **融合**：NYC 上最优组合退化成 `RRF(LRNB, TF)` —— 而 `TF` 本就是 V1 的两个 RRF 成员之一，
   也就是"把 V1 的 RRF 换成一个不含 `tbin` 的 LR"，`tbin` 的缺失正好抵消了融合带来的互补收益；
   TKY 上最优组合引入了序列模型 `TRANSFORMER`（错误确实互补），才有 +0.0049 的 val 增益。
-  `deep-ensemble` 穷举了 NYC 693 个 / TKY 1,386 个组合，**最优组合与贪心选出的一致**，
+`deep-ensemble` 穷举了 NYC 693 个 / TKY 693 个组合，**最优组合与贪心选出的一致**，
   因此"融合无法超越 V1"是**结构性结论**而非搜索不充分。
 
 ### 5.5 配对显著性检验
@@ -740,7 +754,9 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
    **不包含训练随机性与切分随机性**。
 2. **多重比较**：family 内做了 Holm 校正，但跨 family 仍有 1,640 行比较，**未做全局校正**。
 3. **Wilcoxon 的对称性假设**较弱（差值高度离散，大量 0 与 ±1），
-   因此以 Bootstrap CI 为主要判据，Wilcoxon 作为佐证；两者不一致时单独列出。
+   因此 **Wilcoxon 仍是预注册的主检验**，但必须同时报告 Bootstrap CI；
+   两者不一致时（例如 V1 vs STRONG）不把"统计显著"写成"实际更优"，
+   改用保守判据 `significant_at_05_strict` 并单独列出。
 4. **d_z 在配对样本上容易被样本量放大**（n 高达 11 万），必须与 r_rb 一起读。
 5. **候选集天花板压低效应量**：约 25% 的实例真值根本不在候选集内，
    配对检验无法区分"都失败"的实例，因此效应量的绝对值天然被压低。
@@ -790,7 +806,7 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 ### 7.2 方法层面的局限
 
 1. **HYBRID 的优势集中在活跃用户**：NYC 的 cold / warm 桶上 V1 vs HYBRID **不显著**，
-   冷启动场景下本方法尚未证明有效。
+   TKY 的 cold 桶显著但效应量较小（d_z≈0.08）。**NYC 冷启动场景下本方法尚未证明有效。**
 2. **纯序列模型未超越特征工程方法**（差距显著）。可能原因：候选级频次/空间/类别信号
    本身就比序列信息更有预测力；学习式地点嵌入对冷门地点不友好（结构性问题，见
    `docs/SEQUENCE_MODEL.md` §9.2）。
@@ -798,6 +814,9 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 4. **单次时间切分、单一种子**：未做跨时间折的重复实验，Bootstrap 不覆盖训练随机性。
 5. **数据本身没有社交关系与 POI 语义**：只用了频次/时间/空间/类目/转移五类信号。
 6. **同用户同地点 10 分钟内签到被合并**，真实"下一地点"可能被抹掉，对绝对指标有影响。
+7. **V1/LR 的 `tbin` 并非完全严格因果**：除了训练期未来，val/test 中也有少量
+   实例的 `query_time` 早于训练窗口结束（见 §3.4 的数量）。这些子集不是严格逐时刻因果；
+   HYBRID、V2（`full`）和 STRONG 不含 `tbin`，最终方法的主结果不受影响。
 
 ### 7.3 未来工作（按预期收益排序）
 
@@ -876,7 +895,7 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 | 单元测试可跑性修复（OpenMP 守卫） | `tests/_openmp_env.py`、`tests/test_openmp_env.py` |
 | **最终报告与汇报 PPT** | `docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、`docs/汇报PPT_讲稿.md` |
 
-### 跨轨协作（性能轨道，成员 2 + 3 + 4）
+### 跨轨协作（性能轨道：成员 2 + 3 建模，成员 4 整合与评测）
 
 | 方法 | 产出 | 对应文件 |
 |---|---|---|
@@ -957,8 +976,9 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 
 ## 10. AI 辅助使用披露
 
-本项目在实现、实验执行与文档撰写过程中使用了 **Claude Code**（Anthropic 的 AI 编程代理）
-作为辅助工具，**由小组 4 名成员共同负责判断与核实**。披露如下：
+本项目在实现、实验执行与文档撰写过程中使用了 **AI 编程/对话代理** 作为辅助工具
+（不同轮次使用过 **MiniMax-M3.1-Flash**、**Claude Code** 等工具，具体见本地 `pdc/`
+过程记录），**由小组 4 名成员共同负责判断、核实与定稿**。披露如下：
 
 ### 10.1 使用方式
 
@@ -966,16 +986,17 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
    GRU/Transformer 训练、因果计数器、交叉编码器、显著性检验）。
 2. **实验执行**：AI 协助编排 `run_final.sh` / `run_final.ps1` 一键流程、执行训练与评测、
    汇总 `outputs/` 产物。
-3. **文档撰写**：`docs/` 下各方法说明文档、数据审计、泄漏检查、显著性检验说明与本报告的
-   初稿由 AI 起草，成员逐条核对数字与逻辑后定稿。
+3. **文档撰写**：`docs/` 下各方法说明文档、数据审计、泄漏检查、显著性检验说明、
+   本报告、汇报 PPT 与讲稿的初稿由 AI 起草，成员逐条核对数字、逻辑与表述后定稿。
 4. **审议式协作**：项目采用"计划 → 实施 → 检查"的分工流程，各轮次的产出与审查记录保存在
-   `pdc/` 目录下（`plan.md`、`do_v1.md`、`check_v1.md`、`do_review_*.md` 等）。
+   本地工作区的 `pdc/` 目录下（`plan.md`、`do_v1.md`、`check_v1.md`、`do_review_*.md` 等；
+   非交付物，不随提交 ZIP 分发）。
 
 ### 10.2 人工核实的内容
 
 | 核实项 | 方式 | 证据 |
 |---|---|---|
-| **每一个对外报告的数字** | 全部从 `outputs/` / `logs/` 的实际文件读出，不允许手写；抽查 10 个数字逐一比对 | 本报告 §11 与 `pdc/202612172143_final_coursework/do_final_report.md` 的核对表 |
+| **每一个对外报告的数字** | 全部从 `outputs/` / `logs/` 的实际文件读出，不允许手写；抽查 10 个数字逐一比对 | 本报告附录 A 与 `outputs/` 文件逐一比对 |
 | **指标口径**（全实例分母、候选 miss 计失败） | 代码级评审 + `tests/test_core.py` 回归测试（用最小例子 `[0,1,2,5,6,11]` 锁定） | `docs/LEAKAGE_CHECK.md` §3 |
 | **因果性**（`prediction_time` 不进模型） | 功能级测试：构造两行只有 `prediction_time` 不同的实例，断言模型输入逐元素相同；并做"只改历史时输入必须改变"的反向对照，保证断言不是恒真 | `tests/test_gru.py::CausalityTests` |
 | **时间先验的计数语义** | 逐特征与暴力实现对拍（浮点 1e−5）；"在 t 处加入未来签到，t 处特征值一字不变" | `tests/test_time_prior.py` |
@@ -992,7 +1013,8 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 - AI **未**被用来生成或修改任何指标数值 —— 所有指标均由脚本实际计算并落盘；
 - 本报告中的**负面结论**（序列模型无增益、LoRA 不适用、蒸馏无增益、融合 ≈ V1、
   因果修复不涨点）与**正面结论**（HYBRID 显著最优）同等重要，均经人工核实后保留；
-- 本仓库对 AI 的使用持**开放披露**态度：所有 `pdc/` 目录下的过程记录均保留在版本库中。
+- 本报告对 AI 的使用持**开放披露**态度：本地工作区 `pdc/` 目录保留了各轮过程记录
+  （非交付物，不随提交 ZIP 分发）；对外数字与结论可由 `outputs/` 与 `logs/` 复算。
 
 ---
 
@@ -1033,8 +1055,12 @@ pwsh -ExecutionPolicy Bypass -File .\run_final.ps1
 **流程顺序（由数据依赖固定，`run_final.sh` 已按此接线）**：
 
 ```
-step0(引导) → step3(候选集) → step4(V1 fit/apply) → step7(GRU) → step8(SEQ2/TRANSFORMER)
-  → step9(STRONG + HYBRID) → step10(V2) → step5(指标三表) → step11(显著性)
+step0(引导) → step3(候选集)
+  → step7/step8 的 fit（GRU / SEQ2 / TRANSFORMER）
+  → step4 的 fit/apply（V1 / LR）
+  → step7/step8 的 apply（把 GRU / SEQ2 / TRANSFORMER 排名写回主表）
+  → step9(STRONG + HYBRID) → step10(V2)
+  → step5(指标三表) → step11(显著性)
   → merge → pack → check_interface → plot
 ```
 
@@ -1043,16 +1069,21 @@ step0(引导) → step3(候选集) → step4(V1 fit/apply) → step7(GRU) → st
 
 **幂等性**：`step9` 的 `ensemble` / `hybrid` 与 `step10` 的 `ablate` 三条训练路线
 由**排名文件是否存在**来守卫，重跑不会覆盖已有正确产物、也不会重训模型；
-全新克隆（无产物）则从零跑通。
+按脚本设计，全新克隆（无产物）会从零训练并跑通；本次全链路复核时
+STRONG / HYBRID / V2 的训练因产物已存在而跳过（见 §11.3）。
+LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并被复用；
+若要连同该组件从零重训，先删除这两个 JSON。
+若数据或代码有变更、需要强制重训，请先删除 `outputs/v1_ranks_*` 与 `outputs/cache/`
+再执行 `run_final`；排名文件存在时脚本会按幂等规则跳过对应训练。
 
 ### 11.3 耗时
 
 | 场景 | 耗时 |
 |---|---|
 | `bash run_final.sh`（实测，含 step9/step10 产物已存在而跳过） | **34 分 12 秒**（`logs/run_final_bash_r4_time.log`） |
-| 全新克隆从零跑通（需加回 STRONG/HYBRID/V2 训练） | 上表 + 约 15 分钟 |
+| 全新克隆从零跑通（需加回 STRONG/HYBRID/V2 训练与 train 特征缓存） | **预计**上表 + 约 15–20 分钟（本轮未从零重训这三条路线） |
 | `RUN_ABLATION=1`（追加候选 sweep + 特征消融 + GRU/SEQ2 消融） | 追加约 25～40 分钟 |
-| 单元测试 | 41.9 秒 |
+| 单元测试（138 个用例，当前环境实测） | 约 35–45 秒 |
 
 ### 11.4 干净克隆注意事项
 
@@ -1060,6 +1091,10 @@ step0(引导) → step3(候选集) → step4(V1 fit/apply) → step7(GRU) → st
    `src/step0_bootstrap.py` 会从压缩接口重建 `data/processed`、`data/splits` 与 `venues.csv`。
    只有要从原始签到重建清洗表时才需要 `data/raw/dataset_TSMC2014_{NYC,TKY}.csv`
    （获取地址见 `docs/DATA_AUDIT.md` §1）。
+   从原始数据重建后，`run_final`/`step0` 默认仍读取 `data/final/*.csv.gz`；
+   如需更新压缩接口，请同步重新压缩 `processed_checkins/train/val/test` 四张表
+   （`tools/pack_outputs.py` 当前自动打包 `venues.csv`、`v1_predictions*.csv` 与
+   `hybrid_predictions*.csv`；`data/final` 的四个接口表需手动压缩）。
 2. **不入库的产物**：`outputs/candidates/*.npz`、`outputs/cache/`、`data/raw/`、`logs/*.log`、
    `*.pt` 权重都由 `run_final` 重建，不需要下载。
 3. **Windows 的 OpenMP 陷阱**：torch 与 scipy 各自带一份 Intel OpenMP 运行时
@@ -1075,7 +1110,7 @@ step0(引导) → step3(候选集) → step4(V1 fit/apply) → step7(GRU) → st
 ```bash
 # 单元测试（不带任何环境变量）
 python -m unittest discover -s tests
-# → Ran 132 tests ... OK，退出码 0
+# → Ran 138 tests ... OK，退出码 0
 
 # 接口与指标校验
 python tools/check_interface.py
@@ -1094,7 +1129,7 @@ python -c "import pandas as pd; print(pd.read_csv('outputs/metrics_pooled_test.c
 | §2.3 清洗前后规模 | `logs/build_stats_NYC.json`、`logs/build_stats_TKY.json` |
 | §2.4 时间切分 | `docs/SPLIT_REPORT.md` §2（切分点原值见 `logs/build_stats_*.json`） |
 | §2.4 实例数 | `logs/build_stats_*.json` 的 `instances`、`data/splits/*_*.csv` 行数 |
-| §4.1 候选召回 | `outputs/metrics_table.csv`（val/test）、`logs/run_final_bash_r4.log`（train）、`docs/CANDIDATE_DEFINITION.md` §4 |
+| §4.1 候选召回 | `outputs/metrics_table.csv`（val/test）、`logs/candidates_{NYC,TKY}_train.json`（train）、`docs/CANDIDATE_DEFINITION.md` §4 |
 | §5.1 合并 test 主表 | `outputs/metrics_pooled_test.csv` |
 | §5.1 分城市主表 | `outputs/metrics_table.csv` |
 | §5.2 活跃度分桶 | `outputs/metrics_by_bucket.csv`、`outputs/significance_tests.csv` |
@@ -1103,6 +1138,6 @@ python -c "import pandas as pd; print(pd.read_csv('outputs/metrics_pooled_test.c
 | §5.4.2 GRU 消融 | `outputs/gru_ablation.csv` |
 | §5.4.3 SEQ2 消融 / 冷热 | `outputs/seq2_ablation.csv`、`outputs/cold_venue_breakdown_with_fallback.csv` |
 | §5.4.4 LoRA 对照 | `outputs/strong_transformer_grid.csv`、`outputs/strong_ablation.csv` |
-| §5.4.5 蒸馏 / 融合 | `outputs/strong_ablation.csv`、`outputs/strong_pooled_test.csv`、`outputs/strong_ensemble_grid.csv` |
+| §5.4.5 蒸馏 / 融合 | `outputs/strong_ablation.csv`、`outputs/strong_pooled_test.csv`（辅助表）、`outputs/strong_ensemble_grid.csv` |
 | §5.5 显著性 | `outputs/significance_tests.csv`（1,640 行）、`outputs/significance_summary.md` |
 | §4.4 / §11.3 耗时 | `outputs/*.csv` 的 `wall_sec` 列、`logs/run_final_bash_r4_time.log` |

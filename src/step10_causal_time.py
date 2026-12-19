@@ -800,9 +800,17 @@ def run_city(city: str, epochs: int = 8, seed: int = 0, hard_k: int = 50,
     test_cache = FeatureCache(test_info)
 
     ab_rows = run_ablation(city, train_cache, val_cache, epochs, seed, hard_k, log=log)
-    best = max(ab_rows, key=lambda r: (r["val_mrr"], r["val_recall@10"]))
+    # ``v1_replica`` is an ablation reference only: its old tbin prior is not
+    # strictly causal, so it must never become the shipped V2 model.
+    strict_rows = [r for r in ab_rows
+                   if "tbin" not in dict(ABLATION_VARIANTS)[r["variant"]]]
+    if not strict_rows:
+        raise RuntimeError("no strictly causal V2 variant available")
+    best = max(strict_rows, key=lambda r: (r["val_mrr"], r["val_recall@10"]))
     variant = best["variant"]
     feats = dict(ABLATION_VARIANTS)[variant]
+    if "tbin" in feats:
+        raise AssertionError("V2 must not ship the old tbin feature")
     cols = train_cache.cols(feats)
     log(f"[{city}] selected variant '{variant}' on val MRR={best['val_mrr']}")
 

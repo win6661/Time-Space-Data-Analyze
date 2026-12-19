@@ -1,5 +1,8 @@
 # 合规检查（v1.3，可执行）
 
+> 本文件是 v1.3 的历史快照；当前 v1.5 已注册 12 个方法，
+> 最新指标与接口校验以 `docs/FINAL_REPORT.md` 与 `outputs/interface_check.json` 为准。
+
 检查日期：2026-12-17；检查对象：成员 1 的接口 A、候选集、V1、评测与文档。
 检查结果来自 `tools/check_interface.py`，原始证据：`outputs/interface_check.json`；
 回归测试：`tests/test_core.py`。

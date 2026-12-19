@@ -8,9 +8,9 @@
 # from the checked-in data/final/*.csv.gz interface files.
 #
 # The pipeline order is fixed by the data dependencies:
-#   step0 -> step3 -> step4 (fit/apply) -> step7 -> step8
-#         -> step9 (STRONG + HYBRID) -> step10 (V2)
-#         -> step5 (metrics) -> step11 (significance)
+#   step0 -> step3 -> step7/step8 (fit) -> step4 (fit/apply)
+#         -> step7/step8 (apply) -> step9 (STRONG + HYBRID)
+#         -> step10 (V2) -> step5 (metrics) -> step11 (significance)
 #         -> merge -> pack -> check_interface -> plot
 # step5 MUST come after every step that writes a rank file, otherwise the
 # method level gate of the registry drops the methods that are not there yet.
@@ -100,15 +100,18 @@ run_if_missing() {
 # and writes the HYBRID rank files.
 # Both training routes are guarded by the existence of their rank file, so a
 # re-run never retrains a model whose artefacts are already on disk.
-"$PYTHON" src/step9_strong.py features > logs/s9_features.log 2>&1
+"$PYTHON" src/step9_strong.py snapshot --force > logs/s9_snapshot.log 2>&1
+"$PYTHON" src/step9_strong.py features --split train,val,test > logs/s9_features.log 2>&1
 run_if_missing outputs/v1_ranks_strong_NYC_test.csv logs/s9_ensemble_NYC.log \
-    "$PYTHON" src/step9_strong.py ensemble NYC
+    "$PYTHON" src/step9_strong.py ensemble NYC --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
 run_if_missing outputs/v1_ranks_strong_TKY_test.csv logs/s9_ensemble_TKY.log \
-    "$PYTHON" src/step9_strong.py ensemble TKY
+    "$PYTHON" src/step9_strong.py ensemble TKY --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
 run_if_missing outputs/v1_ranks_hybrid_NYC_test.csv logs/s9_hybrid_NYC.log \
     "$PYTHON" src/step9_strong.py hybrid NYC
 run_if_missing outputs/v1_ranks_hybrid_TKY_test.csv logs/s9_hybrid_TKY.log \
-    "$PYTHON" src/step9_strong.py hybrid TKY
+    "$PYTHON" src/step9_strong.py hybrid TKY --max-train 100000
+# Top-10 predictions of the final HYBRID model (the main evaluation method)
+"$PYTHON" src/step9_strong.py export-hybrid > logs/s9_predictions.log 2>&1
 # "report" collects the routes into outputs/strong_*.csv
 "$PYTHON" src/step9_strong.py report > logs/s9_report.log 2>&1
 

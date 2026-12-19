@@ -40,7 +40,7 @@
 
 | 检验 | 回答的问题 | 前提 / 局限 |
 |---|---|---|
-| **Wilcoxon 符号秩检验**（`scipy.stats.wilcoxon`） | 配对差值的**中位数**是否显著异于 0 | 假设差值分布**近似对称**。本数据差值高度离散（大量 0 与 ±1），对称性假设较弱，因此本文件把它作为**佐证**而非主判据 |
+| **Wilcoxon 符号秩检验**（`scipy.stats.wilcoxon`） | 配对差值的**中位数**是否显著异于 0 | 假设差值分布**近似对称**。本数据差值高度离散（大量 0 与 ±1），对称性假设较弱；本文件按预注册口径把它作为**主检验**，但必须与 Bootstrap CI 和效应量并列解读（两者不一致时用保守判据） |
 | **配对 Bootstrap**（实例级重采样，2000 次） | 配对差值的**均值**的 95% 置信区间是否不含 0 | 假设实例可以代表总体。**只刻画实例抽样的不确定性**，不包含训练随机性与时间切分随机性 |
 
 Bootstrap 的实现细节（见 `bootstrap_replicates`）：以 25 行为一组做
@@ -263,7 +263,8 @@ HYBRID 在 venue_cold 与 venue_warm 两个桶上都显著优于 V1（d_z 在
 2. **多重比较**：同一 family 内做了 Holm-Bonferroni 校正，但跨 family 的
    比较数量仍然很多（1640 行），**未做全局校正**。
 3. **Wilcoxon 的对称性假设**：本数据差值高度离散（大量 0 与 ±1），
-   对称性假设较弱，因此以 Bootstrap CI 作为主要判据，Wilcoxon 作为佐证。
+   对称性假设较弱；Wilcoxon 仍按预注册口径作为主检验，但必须同时报告 Bootstrap CI，
+   两者不一致时用保守判据/效应量解读。
 4. **效应量 d_z 在配对样本上容易被样本量放大**，请与 r_rb（次序信息，
    不受样本量影响）一起读。本文件的所有结论都同时给出两者。
 5. **候选集缺失的天花板**：所有方法的 `candidate_recall` 都是 0.7468
@@ -291,7 +292,8 @@ python src/step11_significance.py --methods V1,V2,STRONG,HYBRID --all-pairs
 python src/step11_significance.py --boot 5000 --seed 7
 ```
 
-`run_final.sh` 与 `run_final.ps1` 都会自动执行这一步（`logs/s11_significance.log`）。
+`run_final.sh` 与 `run_final.ps1` 都会自动执行这一步（结果写入 `outputs/significance_tests.csv`
+与 `logs/significance_run.json`；本地运行日志 `logs/s11_significance.log` 不随提交包分发）。
 
 结果表列的含义见 `src/step11_significance.py` 的 `RESULT_COLUMNS`；
 分桶定义与 `src/step5_metrics.py` **代码级共享**，不可能漂移。

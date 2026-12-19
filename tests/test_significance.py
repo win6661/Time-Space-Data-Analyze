@@ -153,6 +153,14 @@ class HolmTests(unittest.TestCase):
         adj = holm_adjust(np.array([0.02]))
         self.assertAlmostEqual(float(adj[0]), 0.02, places=12)
 
+    def test_holm_preserves_nan_without_turning_it_into_zero(self):
+        adj = holm_adjust(np.array([0.01, np.nan, 0.02]))
+        self.assertTrue(np.isnan(adj[1]))
+        self.assertAlmostEqual(float(adj[0]), 0.03, places=12)
+        self.assertAlmostEqual(float(adj[2]), 0.04, places=12)
+        all_nan = holm_adjust(np.array([np.nan, np.nan]))
+        self.assertTrue(np.isnan(all_nan).all())
+
 
 class BucketTests(unittest.TestCase):
     """The bucket definition must be the one of ``step5_metrics.py``."""

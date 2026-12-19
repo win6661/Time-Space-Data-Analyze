@@ -143,7 +143,8 @@ def ranks_from_scores(scores: np.ndarray, true_pos: np.ndarray,
 
     ``rank = 1 + #{valid c : score(c) > score(true)}``; ``0`` when the ground
     truth is not inside the candidate set.  Same tie rule as
-    ``step4_methods._rank_of_true`` (a tie does not help the ground truth).
+    ``step4_methods._rank_of_true`` (ties are counted optimistically: a tied
+    candidate is not ranked ahead of the ground truth).
     """
     scores = np.asarray(scores, dtype=np.float64)
     valid = np.asarray(valid, dtype=bool)
@@ -239,10 +240,11 @@ def instance_meta(city: str, split: str) -> pd.DataFrame:
 def cmd_snapshot(args) -> int:
     ensure_dirs()
     import glob
+    force = bool(getattr(args, "force", False))
     n = 0
     for path in glob.glob(os.path.join(OUT_DIR, "v1_ranks_*.csv")):
         dst = os.path.join(SNAP_DIR, os.path.basename(path))
-        if not os.path.exists(dst):
+        if force or not os.path.exists(dst):
             shutil.copy2(path, dst)
         n += 1
     for sub in ("gru", "seq2"):
@@ -253,7 +255,7 @@ def cmd_snapshot(args) -> int:
         os.makedirs(dst_dir, exist_ok=True)
         for path in glob.glob(os.path.join(src_dir, "*.pt")):
             dst = os.path.join(dst_dir, os.path.basename(path))
-            if not os.path.exists(dst):
+            if force or not os.path.exists(dst):
                 shutil.copy2(path, dst)
             n += 1
     log(f"[snapshot] {n} files frozen under {SNAP_DIR}")
@@ -264,9 +266,17 @@ def snap_path(city: str, split: str) -> str:
     return os.path.join(SNAP_DIR, f"v1_ranks_{city}_{split}.csv")
 
 
+def reference_rank_path(city: str, split: str) -> str:
+    """Frozen reference if present, otherwise the current main rank table."""
+    p = snap_path(city, split)
+    if os.path.exists(p):
+        return p
+    return os.path.join(OUT_DIR, f"v1_ranks_{city}_{split}.csv")
+
+
 def published_ranks(city: str, split: str, method: str) -> np.ndarray:
     """Published ``rank_<method>`` of one (city, split) - from the snapshot."""
-    df = pd.read_csv(snap_path(city, split))
+    df = pd.read_csv(reference_rank_path(city, split))
     return df[f"rank_{method}"].to_numpy(np.int64)
 
 
@@ -729,9 +739,11 @@ class FusionBank:
     ``contrib[(m, k)]``  the RRF contribution matrix ``1 / (k + rank_m)``
     ``zs[m]``            the per-instance standardised score matrix
 
-    The matrices are float32 and are built one method at a time so that the
-    peak memory stays at a single (n, K_MAX) block per method (about 100 MB
-    for the larger Tokyo split).
+    The matrices are float32 and are retained for the whole search, one
+    ``(n, K_MAX)`` block per (method, k) plus one per method for ``zs``.
+    One block is about 100 MB on the Tokyo val split, so the published grid
+    needs a few GB of RAM; build them one method at a time but do not assume
+    the peak is a single block.
     """
 
     def __init__(self, city: str, split: str, methods=CAUSAL_POOL,
@@ -845,16 +857,19 @@ def cmd_ensemble(args) -> int:
     ensure_dirs()
     cities = args.city.split(",") if args.city else list(CITIES)
     pool = tuple(args.methods.split(",")) if args.methods else CAUSAL_POOL
-    weights = [float(x) for x in args.weights.split(",")] if args.weights else [0.5, 1.0, 2.0]
-    ks = [float(x) for x in args.ks.split(",")] if args.ks else [10.0, 60.0]
+    weights = [float(x) for x in args.weights.split(",")] if args.weights else [0.25, 0.5, 1.0, 2.0, 4.0]
+    ks = [float(x) for x in args.ks.split(",")] if args.ks else [10.0, 30.0, 60.0]
     families = args.families.split(",") if args.families else ["rrf", "z"]
     tag = args.tag or ""
     method = args.method or FINAL_METHOD
-    grid_rows = []
     grid_path = os.path.join(OUT_DIR,
                              f"strong_ensemble_grid{('_' + tag) if tag else ''}.csv")
+    grid_rows = (pd.read_csv(grid_path).to_dict("records")
+                 if os.path.exists(grid_path) else [])
 
     for city in cities:
+        # replace only this city's rows, preserving the other city's grid
+        grid_rows = [r for r in grid_rows if r.get("city") != city]
         t0 = time.time()
         build_features(city, "val")
         bank = FusionBank(city, "val", pool, ks=tuple(ks))
@@ -990,14 +1005,12 @@ def write_rank_file(city: str, split: str, ranks: np.ndarray, scores: np.ndarray
                     tag: str = "") -> str:
     """Write ``outputs/v1_ranks_strong_<CITY>_<split>.csv``.
 
-    The schema is the one of ``outputs/v1_ranks_<CITY>_<split>.csv``: the
-    identity columns, the published rank columns (read from the frozen
-    snapshot, never from a file another track is rewriting) and the new
-    ``rank_STRONG`` column.
+    The schema is the side-file schema: identity columns plus the new
+    ``rank_<method>`` / ``top10_<method>`` columns.  The published baseline
+    ranks live in the main table and are not rewritten here.
     """
     meta = instance_meta(city, split)
     pack = candidates(city, split)
-    snap = pd.read_csv(snap_path(city, split))
     df = pd.DataFrame(dict(
         city=city,
         inst=np.arange(pack["n"], dtype=np.int64),
@@ -1998,6 +2011,85 @@ def score_hybrid_split(city: str, split: str, model, cfg: dict) -> np.ndarray:
     return ranks
 
 
+def predict_hybrid_split(city: str, split: str, model, cfg: dict,
+                         topk: int = 10) -> tuple[np.ndarray, list[list[int]]]:
+    """Rank and Top-10 candidate venue indices of the saved HYBRID model."""
+    store = FeatStore(city, split)
+    data = S7.load_city_split(city, split, cfg["hist_len"])
+    pack = S7.load_candidates(city, split)
+    true_pos = S7.compute_true_pos(pack)
+    n = store.n
+    ranks = np.zeros(n, dtype=np.int64)
+    top: list[list[int]] = []
+    model.eval()
+    mu = model.feat_mu.numpy()
+    sd = model.feat_sd.numpy()
+    with torch.no_grad():
+        for j in range(0, n, 1024):
+            idx = np.arange(j, min(j + 1024, n))
+            v = torch.from_numpy(data["venues"][idx])
+            g = torch.from_numpy(data["gaps"][idx])
+            ln = torch.from_numpy(data["lengths"][idx])
+            cm, mask = S7.candidate_batch(pack, idx)
+            h = model.encode(v, g, ln)
+            fx = hybrid_features(store, idx)
+            fx = torch.from_numpy(((fx - mu) / sd).astype(np.float32))
+            sc = model.score(h, torch.from_numpy(cm), fx).numpy()
+            sc[~mask] = -1e9
+            ranks[idx] = S7.ranks_from_scores(sc, true_pos[idx])
+            for t in range(len(idx)):
+                valid = np.flatnonzero(mask[t])
+                order = valid[np.argsort(-sc[t, valid], kind="stable")][:topk]
+                top.append([int(cm[t, o]) for o in order])
+    return ranks, top
+
+
+def cmd_export_hybrid(args) -> int:
+    """Write Top-10 predictions for the final HYBRID model (val/test)."""
+    ensure_dirs()
+    cities = args.city.split(",") if args.city else list(CITIES)
+    splits = args.split.split(",") if args.split else ["val", "test"]
+    for split in splits:
+        rows = []
+        for city in cities:
+            ck = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
+            if not os.path.exists(ck):
+                raise SystemExit(f"missing HYBRID checkpoint: {ck}")
+            blob = torch.load(ck, weights_only=False)
+            cfg = blob["config"]
+            model = HybridReranker(
+                S7.venue_table(city)["n"], cfg["emb_dim"], cfg["hidden_dim"],
+                cfg["n_layers"], cfg["use_time_gap"], len(HYBRID_COLS),
+                cfg.get("mlp_hidden", 64), cfg.get("dropout", 0.1))
+            model.load_state_dict(blob["state_dict"])
+            model.eval()
+            build_features(city, split)
+            ranks, top = predict_hybrid_split(city, split, model, cfg)
+            meta = instance_meta(city, split)
+            ids = S7.venue_table(city)["ids"]
+            pred = pd.DataFrame(dict(
+                user_id=meta["user_id"].to_numpy(),
+                query_time=(pd.to_datetime(meta["query_time"], utc=True)
+                            .dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy()),
+                prediction_time=(pd.to_datetime(meta["prediction_time"], utc=True)
+                                 .dt.strftime("%Y-%m-%dT%H:%M:%SZ").to_numpy()),
+                true_location=meta["true_location"].to_numpy(),
+                city=city,
+            ))
+            for k in range(10):
+                pred[f"rank{k + 1}"] = [
+                    str(ids[t[k]]) if len(t) > k else "" for t in top]
+            pred["true_rank"] = ranks
+            rows.append(pred)
+        out = pd.concat(rows, ignore_index=True)
+        name = ("hybrid_predictions.csv" if split == "test"
+                else f"hybrid_predictions_{split}.csv")
+        path = os.path.join(OUT_DIR, name)
+        out.to_csv(path, index=False)
+        log(f"saved {path} ({len(out)} rows)")
+    return 0
+
+
 def cmd_hybrid(args) -> int:
     """Route E: the sequence x feature hybrid reranker."""
     ensure_dirs()
@@ -2017,6 +2109,8 @@ def cmd_hybrid(args) -> int:
         if args.epochs is not None:
             cfg["epochs"] = int(args.epochs)
         t0 = time.time()
+        for split in ("train", "val", "test"):
+            build_features(city, split)
         model, hist = train_hybrid(city, cfg, args.max_train)
         ck = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
         torch.save(dict(state_dict=model.state_dict(), config=cfg, city=city,
@@ -2088,7 +2182,7 @@ def collect_ablation() -> pd.DataFrame:
     # --- published references (from the frozen snapshot, val and test) ---
     for city in CITIES:
         for split in SPLITS:
-            df = pd.read_csv(snap_path(city, split))
+            df = pd.read_csv(reference_rank_path(city, split))
             for method in ("POP", "FREQ", "REC", "TF", "LR", "V1", "GRU",
                            "SEQ2", "TRANSFORMER"):
                 col = "rank_" + method
@@ -2266,7 +2360,7 @@ def _paired_row(rows: list, city: str, split: str, s: np.ndarray, method: str,
 def _paired_rows(rows: list, city: str, split: str, s: np.ndarray,
                  method: str) -> None:
     """The paired comparison of one method against every published method."""
-    path = os.path.join(SNAP_DIR, f"v1_ranks_{city}_{split}.csv")
+    path = reference_rank_path(city, split)
     if not os.path.exists(path):
         return
     df2 = pd.read_csv(path)
@@ -2305,7 +2399,7 @@ def cmd_report(args) -> int:
                 continue
             s = pd.read_csv(strong)["rank_" + FINAL_METHOD].to_numpy(np.int64)
             _paired_rows(rows, city, split, s, FINAL_METHOD)
-            path = os.path.join(SNAP_DIR, f"v1_ranks_{city}_{split}.csv")
+            path = reference_rank_path(city, split)
             if not os.path.exists(path):
                 continue
             df2 = pd.read_csv(path)
@@ -2348,11 +2442,13 @@ def main(argv=None) -> int:
 
     s = sub.add_parser("snapshot", help="freeze the rank files / checkpoints")
     s.add_argument("--city", default="")
+    s.add_argument("--force", action="store_true",
+                   help="refresh the snapshot even if a frozen file exists")
     s.set_defaults(func=cmd_snapshot)
 
     f = sub.add_parser("features", help="extract the causal feature cache")
     f.add_argument("--city", default="")
-    f.add_argument("--split", default="val,test")
+    f.add_argument("--split", default="train,val,test")
     f.add_argument("--force", action="store_true")
     f.set_defaults(func=cmd_features)
 
@@ -2404,6 +2500,12 @@ def main(argv=None) -> int:
     h.add_argument("--epochs", type=int)
     h.add_argument("--max-train", dest="max_train", type=int)
     h.set_defaults(func=cmd_hybrid)
+
+    eh = sub.add_parser("export-hybrid",
+                        help="write Top-10 predictions for the saved HYBRID model")
+    eh.add_argument("--city", default="")
+    eh.add_argument("--split", default="val,test")
+    eh.set_defaults(func=cmd_export_hybrid)
 
     de = sub.add_parser("deep-ensemble",
                         help="route A: exhaustive subset search (val only)")

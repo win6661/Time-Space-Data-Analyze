@@ -7,9 +7,9 @@
 # from the checked-in data/final/*.csv.gz interface files.
 #
 # The pipeline order is fixed by the data dependencies:
-#   step0 -> step3 -> step4 (fit/apply) -> step7 -> step8
-#         -> step9 (STRONG + HYBRID) -> step10 (V2)
-#         -> step5 (metrics) -> step11 (significance)
+#   step0 -> step3 -> step7/step8 (fit) -> step4 (fit/apply)
+#         -> step7/step8 (apply) -> step9 (STRONG + HYBRID)
+#         -> step10 (V2) -> step5 (metrics) -> step11 (significance)
 #         -> merge -> pack -> check_interface -> plot
 # step5 MUST come after every step that writes a rank file, otherwise the
 # method level gate of the registry drops the methods that are not there yet.
@@ -117,11 +117,16 @@ Invoke-PythonLogged logs/s8_tr_apply_TKY.log src/step8_seq2.py apply-transformer
 # and writes the HYBRID rank files.
 # Both training routes are guarded by the existence of their rank file, so a
 # re-run never retrains a model whose artefacts are already on disk.
-Invoke-PythonLogged logs/s9_features.log src/step9_strong.py features
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_NYC_test.csv' -Log logs/s9_ensemble_NYC.log src/step9_strong.py ensemble NYC
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_TKY_test.csv' -Log logs/s9_ensemble_TKY.log src/step9_strong.py ensemble TKY
+# Snapshot the published baseline ranks/checkpoints before the fusion routes
+# read them (a clean clone has no snapshot directory; force keeps it current).
+Invoke-PythonLogged logs/s9_snapshot.log src/step9_strong.py snapshot --force
+Invoke-PythonLogged logs/s9_features.log src/step9_strong.py features --split 'train,val,test'
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_NYC_test.csv' -Log logs/s9_ensemble_NYC.log src/step9_strong.py ensemble NYC --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_TKY_test.csv' -Log logs/s9_ensemble_TKY.log src/step9_strong.py ensemble TKY --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
 Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_NYC_test.csv' -Log logs/s9_hybrid_NYC.log src/step9_strong.py hybrid NYC
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_TKY_test.csv' -Log logs/s9_hybrid_TKY.log src/step9_strong.py hybrid TKY
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_TKY_test.csv' -Log logs/s9_hybrid_TKY.log src/step9_strong.py hybrid TKY --max-train 100000
+# Top-10 predictions of the final HYBRID model (the main evaluation method)
+Invoke-PythonLogged logs/s9_predictions.log src/step9_strong.py export-hybrid
 # "report" collects the routes into outputs/strong_*.csv
 Invoke-PythonLogged logs/s9_report.log src/step9_strong.py report
 

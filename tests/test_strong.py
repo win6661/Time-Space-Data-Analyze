@@ -149,9 +149,10 @@ class RankConventionTests(unittest.TestCase):
             theirs = _rank_of_true(scores, pos)
             self.assertEqual(mine, theirs)
 
-    def test_ties_do_not_help_the_ground_truth(self):
+    def test_ties_are_counted_optimistically(self):
         scores = np.array([1.0, 1.0, 1.0, 2.0])
-        # the ground truth is one of three tied candidates
+        # the ground truth is one of three tied candidates; ties do not push
+        # it down, so only the strictly greater score contributes
         self.assertEqual(1 + int((scores > scores[0]).sum()), 2)
         self.assertEqual(_rank_of_true(scores, 0), 2)
 

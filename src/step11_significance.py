@@ -298,13 +298,20 @@ def holm_adjust(p_values) -> np.ndarray:
     m = p.size
     if m == 0:
         return p
-    order = np.argsort(p, kind="mergesort")
+    # Keep NaN entries as NaN in the output, but let them take part in the
+    # family at p=1.0.  Treating NaN as the smallest value (the historical
+    # behaviour of argsort) could make another test look more significant.
+    finite = np.isfinite(p)
+    work = p.copy()
+    work[~finite] = 1.0
+    order = np.argsort(work, kind="mergesort")
     adj = np.empty(m, dtype=np.float64)
     running = 0.0
     for i, idx in enumerate(order):
-        val = (m - i) * p[idx]
+        val = (m - i) * work[idx]
         running = max(running, val)
         adj[idx] = min(running, 1.0)
+    adj[~finite] = np.nan
     return adj
 
 

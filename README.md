@@ -6,14 +6,14 @@
 
 **选题**：基于时空签到数据的**下一地点预测**（Next-POI Prediction）
 **数据**：Foursquare 全球签到数据集（TSMC2014）——纽约（NYC，22.7 万条）+ 东京（TKY，57.4 万条），2012-04 至 2013-02
-**小组分工**：成员 1 = 数据管道 + 候选集 + 基线 + V1 方法；成员 2 = 序列模型（GRU / SEQ2 / TRANSFORMER）；成员 3 = 严格因果时间先验（V2）；成员 4 = 评测、配对显著性检验与报告；跨轨 = 严格因果多方法 RRF 融合（STRONG）与序列×特征重排器（HYBRID）
+**小组分工**：成员 1 = 数据管道 + 候选集 + 基线 + V1 方法；成员 2 = 序列模型（GRU / SEQ2 / TRANSFORMER）；成员 3 = 严格因果时间先验（V2）；成员 4 = 评测、配对显著性检验、图表/复现与总报告；跨轨 = 严格因果多方法 RRF 融合（STRONG）与序列×特征重排器（HYBRID）（成员 2+3 建模、成员 4 整合与评测）
 
 任务口径：`query_time` 是该实例最后一条历史签到的时刻，模型只能使用它及之前的历史；
 下一次签到的真实时刻 `prediction_time` 只用于时间切分和评价，不参与特征/候选/排序。
 
 ## 30 秒看懂结论
 
-- 全流程数据处理、时间切分、候选集生成、**12 个方法**（4 基线 + V1 + GRU/SEQ2/TRANSFORMER + V2/STRONG/HYBRID）已跑通，**两个城市**均可复现。
+- 全流程数据处理、时间切分、候选集生成、**12 个方法**（4 基线 + LR + V1 + GRU/SEQ2/TRANSFORMER + V2/STRONG/HYBRID）已跑通，**两个城市**均可复现。
 - 候选集（K=300）召回率 **0.7030（NYC）/ 0.7636（TKY）**；查询时刻为历史末项 `query_time`，目标签到时间不进入模型。所有 Recall@k / MRR 的分母均为**全部测试实例**（真值不在候选集中按失败计）。
 - **HYBRID（GRU 用户向量 + 严格因果候选特征 → MLP 重排器）在合并 test 上最强**：R@1 **0.1872** / R@5 **0.4095** / MRR **0.2899**，相对 V1 的 MRR 提升 **+14.8%**，且**配对检验显著**（Δ = +0.0373，95% CI [+0.0359, +0.0387]，Wilcoxon p < 1e−300，Holm 校正后同样显著，两检验一致）。
 - 但**如实说明其局限**：HYBRID 的优势主要来自 **hot（高频）用户**；在 **NYC 的 cold（低频）桶上，V1 vs HYBRID 不显著**（Δ = −0.0023，95% CI [−0.0057, +0.0010]，p(Holm) = 0.597）。详见 [docs/SIGNIFICANCE.md](docs/SIGNIFICANCE.md)。
@@ -25,16 +25,16 @@
 | 方法 | R@1 | R@5 | MRR | 说明 |
 |---|---|---|---|---|
 | **HYBRID** | **0.1872** | **0.4095** | **0.2899** | GRU 用户向量 + 严格因果候选特征 → MLP 重排器 |
-| V2 | 0.1508 | 0.3677 | 0.2530 | 严格因果时间先验（替代非因果 `tbin`） |
 | STRONG | 0.1595 | 0.3562 | 0.2530 | 严格因果多方法 RRF 融合 |
+| V2 | 0.1508 | 0.3677 | 0.2530 | 严格因果时间先验（替代非因果 `tbin`） |
 | V1 | 0.1510 | 0.3672 | 0.2526 | 11 维手工特征 + 两阶段 LR + RRF(LR,TF) |
 | LR | 0.1427 | 0.3741 | 0.2498 | 单模型两阶段 LR |
-| FREQ | 0.1449 | 0.3626 | 0.2489 | 热度基线 |
-| TF | 0.1388 | 0.3592 | 0.2439 | 时间衰减基线 |
+| FREQ | 0.1449 | 0.3626 | 0.2489 | 个人频次基线 |
+| TF | 0.1388 | 0.3592 | 0.2439 | 频次×时段匹配基线 |
 | TRANSFORMER | 0.1308 | 0.2762 | 0.2030 | R2-B 纯序列自注意力编码器 |
 | SEQ2 | 0.1171 | 0.2702 | 0.1927 | GRU + 冷启动地点回退融合 |
 | GRU | 0.1115 | 0.2558 | 0.1838 | GRU 序列模型 |
-| REC | 0.0603 | 0.2478 | 0.1552 | 常见地点基线 |
+| REC | 0.0603 | 0.2478 | 0.1552 | 最近访问基线 |
 | POP | 0.0174 | 0.0620 | 0.0432 | 全局热度基线 |
 
 > 口径说明：`metrics_table.csv` 的 Recall@k / MRR 均为全实例分母；候选召回率（0.7468）单独报告。v1.1 使用候选命中子集分母，v1.2 修复了分母，v1.3 又移除了目标签到时刻特征，因此 v1.1–v1.3 的数值不可直接对比；**v1.5 的全部数字来自本轮重算的 `outputs/`**。
@@ -60,7 +60,7 @@ Python，请改用 Git Bash 或 PowerShell 脚本；若执行策略阻止脚本�
 `tests/_openmp_env.py` 完成，并由每个测试模块作为**第一个导入**引入
 （回归测试见 `tests/test_openmp_env.py`）。
 
-仓库只分发 `data/final/*.csv.gz`，**不含**原始数据与未压缩 CSV；`run_final.sh` 会先调用 `src/step0_bootstrap.py` 从压缩接口重建 `data/processed`、`data/splits` 和候选集。原始数据下载与放置方式见 `docs/DATA_AUDIT.md`。
+仓库只分发 `data/final/*.csv.gz`，**不含**原始数据与未压缩 CSV；`run_final.sh` 会先调用 `src/step0_bootstrap.py` 从压缩接口重建 `data/processed`、`data/splits` 和候选集。原始数据下载与放置方式见 `docs/DATA_AUDIT.md`。若从原始 CSV 重建，请先运行 `src/step2_build.py`；`step0`/`run_final` 默认仍以 `data/final/*.csv.gz` 为接口，更新原始数据后需要同步重新压缩 `data/final` 的四个接口表（`tools/pack_outputs.py` 自动打包 `venues.csv`、`v1_predictions*.csv` 与 `hybrid_predictions*.csv`，四个接口表需手动压缩）。
 
 ## 文档导航
 
@@ -100,7 +100,7 @@ logs/      运行日志、权重与统计 JSON
 |---|---|
 | 数据下载与清洗 | ✅ 两城 |
 | 时间切分（70/15/15） | ✅ |
-| 干净克隆一键重建 | ✅ v1.5：`run_final.sh` / `run_final.ps1` + `step0_bootstrap.py` |
+| 干净克隆一键重建 | ✅ v1.5：提供 `run_final.sh` / `run_final.ps1` + `step0_bootstrap.py`；本轮全链路复核有部分训练按幂等跳过（见报告 §11.3） |
 | 300 候选集 | ✅ 召回 0.7030 / 0.7636 |
 | 基线 POP/FREQ/REC/TF | ✅ |
 | 方法 V1（11 特征 + 两阶段 LR + RRF 融合） | ✅ |
@@ -115,4 +115,4 @@ logs/      运行日志、权重与统计 JSON
 | 单元测试整体可跑 | ✅ v1.5：`python -m unittest discover -s tests` 无需环境变量、全绿 |
 | 最终报告、PPT 与讲稿 | ✅ 已完成：`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、`docs/汇报PPT_讲稿.md`（成员姓名/学号待填写） |
 
-> 补充说明：V1 实现复杂度、未来信息残留项与交付边界详见 `PROJECT_SPEC.md` 第 9 节、`docs/COMPLIANCE_CHECK.md`。
+> 补充说明：V1 实现复杂度、未来信息残留项与交付边界详见 `PROJECT_SPEC.md` 第 9 节、`docs/COMPLIANCE_CHECK.md`（v1.3 历史快照）。
