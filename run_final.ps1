@@ -121,10 +121,10 @@ Invoke-PythonLogged logs/s8_tr_apply_TKY.log src/step8_seq2.py apply-transformer
 # read them (a clean clone has no snapshot directory; force keeps it current).
 Invoke-PythonLogged logs/s9_snapshot.log src/step9_strong.py snapshot --force
 Invoke-PythonLogged logs/s9_features.log src/step9_strong.py features --split 'train,val,test'
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_NYC_test.csv' -Log logs/s9_ensemble_NYC.log src/step9_strong.py ensemble NYC --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_TKY_test.csv' -Log logs/s9_ensemble_TKY.log src/step9_strong.py ensemble TKY --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_NYC_test.csv' -Log logs/s9_hybrid_NYC.log src/step9_strong.py hybrid NYC
-Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_TKY_test.csv' -Log logs/s9_hybrid_TKY.log src/step9_strong.py hybrid TKY --max-train 100000
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_NYC_test.csv' -Log logs/s9_ensemble_NYC.log src/step9_strong.py ensemble --city NYC --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_strong_TKY_test.csv' -Log logs/s9_ensemble_TKY.log src/step9_strong.py ensemble --city TKY --weights '0.25,0.5,1,2,4' --ks '10,30,60' --refine
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_NYC_test.csv' -Log logs/s9_hybrid_NYC.log src/step9_strong.py hybrid --city NYC
+Invoke-PythonIfMissing -Artefact 'outputs/v1_ranks_hybrid_TKY_test.csv' -Log logs/s9_hybrid_TKY.log src/step9_strong.py hybrid --city TKY --max-train 100000
 # Top-10 predictions of the final HYBRID model (the main evaluation method)
 Invoke-PythonLogged logs/s9_predictions.log src/step9_strong.py export-hybrid
 # "report" collects the routes into outputs/strong_*.csv

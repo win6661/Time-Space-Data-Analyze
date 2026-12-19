@@ -57,7 +57,7 @@
 
 ## 4. 打包提示（100 MB 限制）
 
-仓库跟踪文件约 **82 MB**（主要是 `data/final/*.csv.gz` 和压缩预测，已含报告、PPT 与讲稿），提交前不要把
+仓库跟踪文件约 **91 MB**（主要是 `data/final/*.csv.gz` 和压缩预测，已含报告、PPT、讲稿与 HYBRID 预测），提交前不要把
 `.git/`、`outputs/candidates/*.npz`、`outputs/cache/`、`v1_ranks_*.csv`、`data/raw/`
 或日志一起打进 ZIP；它们都可以由 `run_final` 重建。最终提交包用
 `git archive --format=zip -o "C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip" HEAD`

@@ -36,21 +36,21 @@ class RunFinalWiringTests(unittest.TestCase):
             self.assertIn("snapshot --force", text, name)
             self.assertIn("features --split train,val,test", text, name)
             self.assertLess(text.index("snapshot --force"),
-                            text.index("ensemble NYC"), name)
+                            text.index("ensemble --city NYC"), name)
 
     def test_strong_uses_the_published_grid_and_refinement(self):
         for name in ("run_final.sh", "run_final.ps1"):
             text = _read(name).replace("'", "")
             self.assertIn(
-                "ensemble NYC --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine",
+                "ensemble --city NYC --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine",
                 text, name)
             self.assertIn(
-                "ensemble TKY --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine",
+                "ensemble --city TKY --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine",
                 text, name)
 
     def test_tky_hybrid_keeps_the_published_subsample(self):
         for name in ("run_final.sh", "run_final.ps1"):
-            self.assertIn("hybrid TKY --max-train 100000", _read(name), name)
+            self.assertIn("hybrid --city TKY --max-train 100000", _read(name), name)
 
     def test_ensemble_grid_preserves_the_other_city(self):
         src = _read(os.path.join("src", "step9_strong.py"))

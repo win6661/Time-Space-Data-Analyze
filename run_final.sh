@@ -103,13 +103,13 @@ run_if_missing() {
 "$PYTHON" src/step9_strong.py snapshot --force > logs/s9_snapshot.log 2>&1
 "$PYTHON" src/step9_strong.py features --split train,val,test > logs/s9_features.log 2>&1
 run_if_missing outputs/v1_ranks_strong_NYC_test.csv logs/s9_ensemble_NYC.log \
-    "$PYTHON" src/step9_strong.py ensemble NYC --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
+    "$PYTHON" src/step9_strong.py ensemble --city NYC --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
 run_if_missing outputs/v1_ranks_strong_TKY_test.csv logs/s9_ensemble_TKY.log \
-    "$PYTHON" src/step9_strong.py ensemble TKY --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
+    "$PYTHON" src/step9_strong.py ensemble --city TKY --weights 0.25,0.5,1,2,4 --ks 10,30,60 --refine
 run_if_missing outputs/v1_ranks_hybrid_NYC_test.csv logs/s9_hybrid_NYC.log \
-    "$PYTHON" src/step9_strong.py hybrid NYC
+    "$PYTHON" src/step9_strong.py hybrid --city NYC
 run_if_missing outputs/v1_ranks_hybrid_TKY_test.csv logs/s9_hybrid_TKY.log \
-    "$PYTHON" src/step9_strong.py hybrid TKY --max-train 100000
+    "$PYTHON" src/step9_strong.py hybrid --city TKY --max-train 100000
 # Top-10 predictions of the final HYBRID model (the main evaluation method)
 "$PYTHON" src/step9_strong.py export-hybrid > logs/s9_predictions.log 2>&1
 # "report" collects the routes into outputs/strong_*.csv

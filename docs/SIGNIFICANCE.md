@@ -87,7 +87,8 @@ Bootstrap 的实现细节（见 `bootstrap_replicates`）：以 25 行为一组�
 除总体外，检验还在两个分层上重复：
 
 1. **用户活跃度分桶**（cold / warm / hot）：按**训练窗口**签到数的三分位
-   切分（与 `src/step5_metrics.py` 共用同一份规则，代码级共享，不可能漂移）；
+   切分（分位数取测试实例所用用户集合；分桶只用于分析，不进入模型/排序；
+   与 `src/step5_metrics.py` 共用同一份规则，代码级共享，不可能漂移）；
 2. **真值地点冷热分桶**（venue_cold / venue_warm）：真值地点在训练窗口内
    **完全没有签到**记为 venue_cold。
 
