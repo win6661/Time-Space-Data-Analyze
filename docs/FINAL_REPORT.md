@@ -1073,7 +1073,7 @@ step0(引导) → step3(候选集)
 **幂等性**：`step9` 的 `ensemble` / `hybrid` 与 `step10` 的 `ablate` 三条训练路线
 由**排名文件是否存在**来守卫，重跑不会覆盖已有正确产物、也不会重训模型；
 已在 commit f2a00b6 的**干净克隆**上完整重跑 `run_final.ps1`：退出码 0，接口校验 PASS，
-138 个单测 OK（2026-12-19，约 55 分钟；STRONG/HYBRID/V2 与 train 特征缓存均从零生成，
+138 个单测 OK（2026-12-19 23:50 至 12-20 00:45，约 55 分钟；STRONG/HYBRID/V2 与 train 特征缓存均从零生成，
 LRNB 两阶段权重缓存随仓库复用）。12 个方法的主指标表（4 位小数）逐格一致，
 显著性 p 值与结论一致；精确 rank/CI 仅有极少量浮点/训练顺序差异。
 LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并被复用；
@@ -1086,7 +1086,7 @@ LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并�
 | 场景 | 耗时 |
 |---|---|
 | `bash run_final.sh`（实测，含 step9/step10 产物已存在而跳过） | **34 分 12 秒**（`logs/run_final_bash_r4_time.log`） |
-| 干净克隆完整重跑（commit f2a00b6，`run_final.ps1`，2026-12-19） | **约 55 分钟**（退出码 0，接口校验 PASS；LRNB 权重缓存随仓库复用） |
+| 干净克隆完整重跑（commit f2a00b6，`run_final.ps1`，2026-12-19/20） | **约 55 分钟**（退出码 0，接口校验 PASS；LRNB 权重缓存随仓库复用） |
 | `RUN_ABLATION=1`（追加候选 sweep + 特征消融 + GRU/SEQ2 消融） | 追加约 25～40 分钟 |
 | 单元测试（138 个用例，当前环境实测） | 约 35–45 秒 |
 

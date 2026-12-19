@@ -195,7 +195,7 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - [x] 成员 4：最终报告 + PPT（`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、
       `docs/汇报PPT_讲稿.md`；成员姓名/学号待填写）
 
-> 干净克隆验证于 2026-12-19 完成，耗时约 55 分钟；验证时 LRNB 权重缓存随仓库复用。
+> 干净克隆验证于 2026-12-20 凌晨完成（12-19 23:50 开始，耗时约 55 分钟）；验证时 LRNB 权重缓存随仓库复用。
 > 如需在当前工作区强制重训，删除 `outputs/v1_ranks_*` 与 `outputs/cache/` 后再跑 `run_final`。
 
 ### 8.1 v1.5 的关键改动（接手前必读）
