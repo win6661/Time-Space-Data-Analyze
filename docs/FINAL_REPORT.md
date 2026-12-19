@@ -666,6 +666,9 @@ p(Holm) = 0.597；warm：p(Holm) = 0.262）。这是一个必须在报告中如�
 出处：`outputs/strong_ablation.csv`（route = A / B）、`outputs/strong_pooled_test.csv`。
 注：`strong_pooled_test.csv` 是 STRONG 轨道的辅助表（含未注册的 DISTILL、不含 V2），
 12 个注册方法的主表以 `outputs/metrics_pooled_test.csv` 为准。
+该 DISTILL 行来自原主工作区的可选 route B 运行；`run_final` 默认不重跑这条负向路线，
+干净克隆重新生成的辅助表可能不含该行。蒸馏结论以 `outputs/strong_ablation.csv`
+的 route = B 为准。
 
 | 路线 | 城市 | val MRR | test MRR | 相对同结构对照 |
 |---|---|---|---|---|
@@ -1069,8 +1072,10 @@ step0(引导) → step3(候选集)
 
 **幂等性**：`step9` 的 `ensemble` / `hybrid` 与 `step10` 的 `ablate` 三条训练路线
 由**排名文件是否存在**来守卫，重跑不会覆盖已有正确产物、也不会重训模型；
-按脚本设计，全新克隆（无产物）会从零训练并跑通；本次全链路复核时
-STRONG / HYBRID / V2 的训练因产物已存在而跳过（见 §11.3）。
+已在 commit f2a00b6 的**干净克隆**上完整重跑 `run_final.ps1`：退出码 0，接口校验 PASS，
+138 个单测 OK（2026-12-19，约 55 分钟；STRONG/HYBRID/V2 与 train 特征缓存均从零生成，
+LRNB 两阶段权重缓存随仓库复用）。12 个方法的主指标表（4 位小数）逐格一致，
+显著性 p 值与结论一致；精确 rank/CI 仅有极少量浮点/训练顺序差异。
 LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并被复用；
 若要连同该组件从零重训，先删除这两个 JSON。
 若数据或代码有变更、需要强制重训，请先删除 `outputs/v1_ranks_*` 与 `outputs/cache/`
@@ -1081,7 +1086,7 @@ LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并�
 | 场景 | 耗时 |
 |---|---|
 | `bash run_final.sh`（实测，含 step9/step10 产物已存在而跳过） | **34 分 12 秒**（`logs/run_final_bash_r4_time.log`） |
-| 全新克隆从零跑通（需加回 STRONG/HYBRID/V2 训练与 train 特征缓存） | **预计**上表 + 约 15–20 分钟（本轮未从零重训这三条路线） |
+| 干净克隆完整重跑（commit f2a00b6，`run_final.ps1`，2026-12-19） | **约 55 分钟**（退出码 0，接口校验 PASS；LRNB 权重缓存随仓库复用） |
 | `RUN_ABLATION=1`（追加候选 sweep + 特征消融 + GRU/SEQ2 消融） | 追加约 25～40 分钟 |
 | 单元测试（138 个用例，当前环境实测） | 约 35–45 秒 |
 

@@ -35,7 +35,7 @@
 
 | 材料 | 状态 | 说明 |
 |---|---|---|
-| 代码 | 已完成 | 当前仓库；全链路复核（`run_final.ps1` 退出码 0、接口校验 PASS；STRONG/HYBRID/V2 因已有产物按幂等跳过训练，见报告 §11.3） |
+| 代码 | 已完成 | 已在干净克隆（commit f2a00b6）完整重跑：`run_final.ps1` 退出码 0、接口校验 PASS、138 个单测 OK（约 55 分钟，见报告 §11.3） |
 | 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
 | 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
 | PPT | 已完成（成员信息待填） | `docs/汇报PPT.pptx`（18 页）+ `docs/汇报PPT_讲稿.md`；讲清问题、数据、方法、结果与分工 |

@@ -188,14 +188,15 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - [x] 图 fig3 / fig4（含新方法；v1.5 重算）
 - [x] 接口与指标校验（`tools/check_interface.py` → `interface check: PASS`）
 - [x] 配对显著性检验（41 组方法对、1640 行；见 `docs/SIGNIFICANCE.md`）
-- [x] 全链路复核（已有产物条件下；STRONG/HYBRID/V2 训练按幂等跳过）+ 接口/指标自动校验 + 单测
+- [x] 干净克隆完整重跑（commit f2a00b6；STRONG/HYBRID/V2 与 train 特征缓存从零生成）+
+      接口/指标自动校验 + 单测（`run_final.ps1` 退出码 0，接口 PASS，138 个用例 OK）
 - [x] **单元测试整体可跑**：`python -m unittest discover -s tests` 不带任何环境变量、
       退出码 0、全绿（138 个用例）
 - [x] 成员 4：最终报告 + PPT（`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、
       `docs/汇报PPT_讲稿.md`；成员姓名/学号待填写）
 
-> 真正的干净克隆从零重训 STRONG/HYBRID/V2 未在本轮重新执行；脚本已接线，
-> 删除 `outputs/v1_ranks_*` 与 `outputs/cache/` 后可重跑 `run_final`（预计耗时见报告 §11.3）。
+> 干净克隆验证于 2026-12-19 完成，耗时约 55 分钟；验证时 LRNB 权重缓存随仓库复用。
+> 如需在当前工作区强制重训，删除 `outputs/v1_ranks_*` 与 `outputs/cache/` 后再跑 `run_final`。
 
 ### 8.1 v1.5 的关键改动（接手前必读）
 

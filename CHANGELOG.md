@@ -15,6 +15,9 @@
   误选 `v1_replica`、Holm 对 NaN 的误处理、tie 注释/测试名；V1/LR 的 `tbin`
   在少量 val/test 实例上的未来信息影响已在报告与泄漏清单中量化披露。
   另新增最终方法 HYBRID 的 Top-10 预测导出（`outputs/hybrid_predictions*.csv.gz`）。
+- 在 commit f2a00b6 的干净克隆上完整重跑 `run_final.ps1`：退出码 0、接口校验 PASS、
+  138 个单测 OK，耗时约 55 分钟；12 方法主指标表逐格一致，显著性 p 值与结论一致
+  （精确 rank/CI 有极少量浮点/训练顺序差异）。
 - 明确 `pdc/` 为本地过程记录（非交付物，不随包分发）；干净克隆与日志的表述改为与实际复核一致。
 - 最终提交包由 `git archive HEAD` 生成到 `提交物/coursework_v1.4.zip`；包内不含
   `.git/`、原始数据、候选 NPZ、缓存、权重和 `logs/*.log`。
