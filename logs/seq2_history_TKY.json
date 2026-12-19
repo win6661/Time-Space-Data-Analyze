@@ -1,0 +1,22 @@
+{
+  "city": "TKY",
+  "method": "SEQ2",
+  "wall_sec_train_stats": 7.0,
+  "wall_sec_val_grid": 9.7,
+  "n_val_instances": 84064,
+  "n_cold_venues": 10783,
+  "n_venues": 61858,
+  "mu_pop": 3.456498,
+  "sd_pop": 2.13435,
+  "sampling": "full",
+  "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b",
+  "wall_sec_inference": {
+    "val": 8.5,
+    "test": 8.1
+  },
+  "selected": {
+    "lam": 0.25,
+    "scope": "all"
+  },
+  "wall_sec_total": 33.3
+}

@@ -1,0 +1,55 @@
+{
+  "city": "TKY",
+  "method": "TRANSFORMER",
+  "route": "pure sequence (self-attention encoder)",
+  "config": {
+    "emb_dim": 64,
+    "n_layers": 1,
+    "nhead": 4,
+    "ffn_dim": 256,
+    "dropout": 0.1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217
+  },
+  "n_train_instances": 393422,
+  "n_train_used": 289711,
+  "n_dropped_without_positive": 103711,
+  "sampling": "full",
+  "epochs": 4,
+  "wall_sec_fit": 519.9,
+  "loss_curve": [
+    {
+      "epoch": 1,
+      "loss": 4.844696,
+      "batches": 1132,
+      "seconds": 130.4
+    },
+    {
+      "epoch": 2,
+      "loss": 4.132829,
+      "batches": 1132,
+      "seconds": 133.6
+    },
+    {
+      "epoch": 3,
+      "loss": 3.870638,
+      "batches": 1132,
+      "seconds": 128.0
+    },
+    {
+      "epoch": 4,
+      "loss": 3.701348,
+      "batches": 1132,
+      "seconds": 107.8
+    }
+  ],
+  "checkpoint": "C:\\Users\\lenovo\\Desktop\\时空数据分析与挖掘\\时空数据分析与挖掘大作业\\outputs\\cache\\seq2\\TKY_transformer.pt",
+  "wall_sec_inference": {
+    "val": 20.3,
+    "test": 19.4
+  }
+}

@@ -334,6 +334,70 @@
         "ok": true
       }
     },
+    "NYC_SEQ2": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.703,
+        "recomputed": 0.703,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1139,
+        "recomputed": 0.1139,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2377,
+        "recomputed": 0.2377,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.2952,
+        "recomputed": 0.2952,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1768,
+        "recomputed": 0.1768,
+        "ok": true
+      }
+    },
+    "NYC_TRANSFORMER": {
+      "n": {
+        "table": 31623.0,
+        "recomputed": 31623.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.703,
+        "recomputed": 0.703,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1206,
+        "recomputed": 0.1206,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2431,
+        "recomputed": 0.2431,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.2975,
+        "recomputed": 0.2975,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1827,
+        "recomputed": 0.1827,
+        "ok": true
+      }
+    },
     "TKY_POP": {
       "n": {
         "table": 82270.0,
@@ -555,6 +619,70 @@
       "mrr": {
         "table": 0.1903,
         "recomputed": 0.1903,
+        "ok": true
+      }
+    },
+    "TKY_SEQ2": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7636,
+        "recomputed": 0.7636,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1183,
+        "recomputed": 0.1183,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2827,
+        "recomputed": 0.2827,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.3542,
+        "recomputed": 0.3542,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.1988,
+        "recomputed": 0.1988,
+        "ok": true
+      }
+    },
+    "TKY_TRANSFORMER": {
+      "n": {
+        "table": 82270.0,
+        "recomputed": 82270.0,
+        "ok": true
+      },
+      "candidate_recall": {
+        "table": 0.7636,
+        "recomputed": 0.7636,
+        "ok": true
+      },
+      "recall_at_1": {
+        "table": 0.1347,
+        "recomputed": 0.1347,
+        "ok": true
+      },
+      "recall_at_5": {
+        "table": 0.2889,
+        "recomputed": 0.2889,
+        "ok": true
+      },
+      "recall_at_10": {
+        "table": 0.3525,
+        "recomputed": 0.3525,
+        "ok": true
+      },
+      "mrr": {
+        "table": 0.2108,
+        "recomputed": 0.2108,
         "ok": true
       }
     }

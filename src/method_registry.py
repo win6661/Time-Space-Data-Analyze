@@ -31,9 +31,11 @@ from poi_common import OUT_DIR  # noqa: E402
 #: methods that already existed in v1.3 (member 1)
 BASE_METHODS = ["POP", "FREQ", "REC", "TF", "LR", "V1"]
 
-#: methods added by the later members.  R1 adds "GRU"; R2/R3 append
-#: "TRANSFORMER" / "V2" here and nothing else has to change.
-EXTRA_METHODS = ["GRU"]
+#: methods added by the later members.  R1 adds "GRU"; R2 adds "SEQ2"
+#: (sequence route 2: GRU + cold-venue fallback fusion) and "TRANSFORMER"
+#: (the R2-B pure sequence route: a self-attention encoder); R3 appends "V2"
+#: here and nothing else has to change.
+EXTRA_METHODS = ["GRU", "SEQ2", "TRANSFORMER"]
 
 METHODS = BASE_METHODS + EXTRA_METHODS
 
