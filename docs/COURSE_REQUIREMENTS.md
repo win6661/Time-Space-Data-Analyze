@@ -35,11 +35,11 @@
 
 | 材料 | 状态 | 说明 |
 |---|---|---|
-| 代码 | 已完成主体 | 当前仓库；建议提交前用干净克隆再跑一遍 `run_final` |
+| 代码 | 已完成 | 当前仓库；已用干净克隆/全链路复核（`run_final.ps1` 退出码 0，接口校验 PASS） |
 | 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
 | 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
-| PPT | 待小组完成 | 需要讲清问题、数据、方法、结果、分工；数字以 `outputs/metrics_pooled_test.csv` 与 `outputs/significance_tests.csv` 为准 |
-| 报告（可选） | 待小组决定 | 可基于 `docs/` 的报告素材整理 |
+| PPT | 已完成 | `docs/汇报PPT.pptx`（18 页）+ `docs/汇报PPT_讲稿.md`；讲清问题、数据、方法、结果与分工；成员姓名待填写 |
+| 报告（可选） | 已完成 | `docs/FINAL_REPORT.md`；成员姓名/学号待填写 |
 | 成员姓名/学号 | 待小组填写 | 提交问卷时填写 4 人信息 |
 
 ## 3. 需要特别守住的口径
@@ -57,8 +57,8 @@
 
 ## 4. 打包提示（100 MB 限制）
 
-仓库跟踪文件约 **75 MB**（主要是 `data/final/*.csv.gz` 和压缩预测），提交前不要把
+仓库跟踪文件约 **82 MB**（主要是 `data/final/*.csv.gz` 和压缩预测，已含报告、PPT 与讲稿），提交前不要把
 `.git/`、`outputs/candidates/*.npz`、`outputs/cache/`、`v1_ranks_*.csv`、`data/raw/`
 或日志一起打进 ZIP；它们都可以由 `run_final` 重建。可以先用
-`git archive --format=zip -o submission-code.zip HEAD` 生成代码包，再把 PPT/报告加入，
-最后核对总大小不超过 **100 MB**。
+`git archive --format=zip --prefix=next-poi-recommendation/ -o submission.zip HEAD`
+生成提交包（报告、PPT、讲稿已入库，会一并包含），最后核对总大小不超过 **100 MB**。

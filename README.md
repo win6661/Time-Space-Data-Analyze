@@ -6,7 +6,7 @@
 
 **选题**：基于时空签到数据的**下一地点预测**（Next-POI Prediction）
 **数据**：Foursquare 全球签到数据集（TSMC2014）——纽约（NYC，22.7 万条）+ 东京（TKY，57.4 万条），2012-04 至 2013-02
-**小组分工**：成员 1 = 数据管道 + 候选集 + 基线 + V1 方法；成员 2 = 序列模型（GRU / SEQ2 / TRANSFORMER）；成员 3 = 严格因果时间先验（V2）；跨轨 = 严格因果多方法 RRF 融合（STRONG）与序列×特征重排器（HYBRID）
+**小组分工**：成员 1 = 数据管道 + 候选集 + 基线 + V1 方法；成员 2 = 序列模型（GRU / SEQ2 / TRANSFORMER）；成员 3 = 严格因果时间先验（V2）；成员 4 = 评测、配对显著性检验与报告；跨轨 = 严格因果多方法 RRF 融合（STRONG）与序列×特征重排器（HYBRID）
 
 任务口径：`query_time` 是该实例最后一条历史签到的时刻，模型只能使用它及之前的历史；
 下一次签到的真实时刻 `prediction_time` 只用于时间切分和评价，不参与特征/候选/排序。
@@ -15,10 +15,10 @@
 
 - 全流程数据处理、时间切分、候选集生成、**12 个方法**（4 基线 + V1 + GRU/SEQ2/TRANSFORMER + V2/STRONG/HYBRID）已跑通，**两个城市**均可复现。
 - 候选集（K=300）召回率 **0.7030（NYC）/ 0.7636（TKY）**；查询时刻为历史末项 `query_time`，目标签到时间不进入模型。所有 Recall@k / MRR 的分母均为**全部测试实例**（真值不在候选集中按失败计）。
-- **HYBRID（GRU 用户向量 + 严格因果候选特征 → MLP 重排器）在合并 test 上最强**：R@1 **0.1872** / R@5 **0.4095** / MRR **0.2899**，相对 V1 的 MRR 提升 **+14.8%**，且**配对检验显著**（Δ = +0.0373，95% CI [+0.0355, +0.0384]，Wilcoxon p < 1e−300，Holm 校正后同样显著，两检验一致）。
+- **HYBRID（GRU 用户向量 + 严格因果候选特征 → MLP 重排器）在合并 test 上最强**：R@1 **0.1872** / R@5 **0.4095** / MRR **0.2899**，相对 V1 的 MRR 提升 **+14.8%**，且**配对检验显著**（Δ = +0.0373，95% CI [+0.0359, +0.0387]，Wilcoxon p < 1e−300，Holm 校正后同样显著，两检验一致）。
 - 但**如实说明其局限**：HYBRID 的优势主要来自 **hot（高频）用户**；在 **NYC 的 cold（低频）桶上，V1 vs HYBRID 不显著**（Δ = −0.0023，95% CI [−0.0057, +0.0010]，p(Holm) = 0.597）。详见 [docs/SIGNIFICANCE.md](docs/SIGNIFICANCE.md)。
 - **V2（严格因果时间先验）相对 V1 统计显著但幅度可忽略**（Δ MRR = 0.0004，d_z = 0.016）；**V2 与 STRONG 在 test 上无法区分**（CI 含 0）。
-- 只用 `numpy/pandas/matplotlib`（外加时区数据包 `tzdata`），单机 CPU 可跑。
+- 依赖 `numpy/pandas/scipy/torch/matplotlib`（外加时区数据包 `tzdata`），单机 CPU 可跑；见 `requirements.txt`。
 
 **全部 12 个方法的合并 test 指标（Recall@1 / Recall@5 / MRR；来自 `outputs/metrics_pooled_test.csv`，n = 113893）**
 
@@ -71,6 +71,8 @@ Python，请改用 Git Bash 或 PowerShell 脚本；若执行策略阻止脚本�
 | 时间切分规则与边界 | [docs/SPLIT_REPORT.md](docs/SPLIT_REPORT.md) |
 | 候选集定义（冻结设计） | [docs/CANDIDATE_DEFINITION.md](docs/CANDIDATE_DEFINITION.md) |
 | V1 最终报告（交付总览） | [docs/V1_FINAL_REPORT.md](docs/V1_FINAL_REPORT.md) |
+| **最终报告（提交用总报告，答辩底稿）** | [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) |
+| **汇报 PPT 与讲稿** | [docs/汇报PPT.pptx](docs/汇报PPT.pptx)、[docs/汇报PPT_讲稿.md](docs/汇报PPT_讲稿.md) |
 | 写报告贴方法 | [docs/METHODS.md](docs/METHODS.md)、[docs/METHOD_CARD.md](docs/METHOD_CARD.md) |
 | 看实验过程与失败尝试 | [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) |
 | 确认有没有数据泄漏 | [docs/LEAKAGE_CHECK.md](docs/LEAKAGE_CHECK.md) |
@@ -111,6 +113,6 @@ logs/      运行日志、权重与统计 JSON
 | 接口与指标校验 | ✅ `tools/check_interface.py` → `interface check: PASS` |
 | 配对显著性检验（含新方法） | ✅ v1.5：41 组方法对、1640 行结果 |
 | 单元测试整体可跑 | ✅ v1.5：`python -m unittest discover -s tests` 无需环境变量、全绿 |
-| 最终报告与 PPT | ⏳ 下一轮 |
+| 最终报告、PPT 与讲稿 | ✅ 已完成：`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、`docs/汇报PPT_讲稿.md`（成员姓名/学号待填写） |
 
 > 补充说明：V1 实现复杂度、未来信息残留项与交付边界详见 `PROJECT_SPEC.md` 第 9 节、`docs/COMPLIANCE_CHECK.md`。

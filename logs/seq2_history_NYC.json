@@ -9,5 +9,14 @@
   "mu_pop": 2.664578,
   "sd_pop": 1.463495,
   "sampling": "full",
-  "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b"
+  "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b",
+  "wall_sec_inference": {
+    "val": 3.9,
+    "test": 3.8
+  },
+  "selected": {
+    "lam": 0.5,
+    "scope": "all"
+  },
+  "wall_sec_total": 15.1
 }

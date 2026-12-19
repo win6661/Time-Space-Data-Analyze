@@ -47,5 +47,9 @@
       "seconds": 37.7
     }
   ],
-  "checkpoint": "C:\\Users\\lenovo\\Desktop\\时空数据分析与挖掘\\时空数据分析与挖掘大作业\\outputs\\cache\\seq2\\NYC_transformer.pt"
+  "checkpoint": "C:\\Users\\lenovo\\Desktop\\时空数据分析与挖掘\\时空数据分析与挖掘大作业\\outputs\\cache\\seq2\\NYC_transformer.pt",
+  "wall_sec_inference": {
+    "val": 9.7,
+    "test": 9.6
+  }
 }

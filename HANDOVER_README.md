@@ -14,7 +14,7 @@
 
 ## 1. 环境与运行
 
-- Python **3.14**（Windows 11），依赖为 `numpy / pandas / matplotlib` 和时区数据包 `tzdata`，见仓库根目录 `requirements.txt`。没有 GPU，没有 LightGBM/Torch。
+- Python **3.14**（Windows 11），依赖为 `numpy / pandas / scipy / torch / matplotlib` 和时区数据包 `tzdata`，见仓库根目录 `requirements.txt`。只用 CPU，没有 GPU，也没有 LightGBM。
 - 仓库只分发 `data/final/*.csv.gz`；原始数据和未压缩中间文件不入库。
   因此干净克隆的推荐入口是：
 
@@ -180,8 +180,9 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - [x] 配对显著性检验（41 组方法对、1640 行；见 `docs/SIGNIFICANCE.md`）
 - [x] 干净克隆重建 + 接口/指标自动校验 + 最小单测
 - [x] **单元测试整体可跑**：`python -m unittest discover -s tests` 不带任何环境变量、
-      退出码 0、全绿（127 个用例）
-- [ ] 成员 4：最终报告 + PPT（**下一轮**）
+      退出码 0、全绿（132 个用例）
+- [x] 成员 4：最终报告 + PPT（`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、
+      `docs/汇报PPT_讲稿.md`；成员姓名/学号待填写）
 
 ### 8.1 v1.5 的关键改动（接手前必读）
 

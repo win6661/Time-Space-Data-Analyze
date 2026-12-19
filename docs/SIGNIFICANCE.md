@@ -179,7 +179,7 @@ Bootstrap 的实现细节（见 `bootstrap_replicates`）：以 25 行为一组�
 
 - 合并 test（n = 113893）：MRR **0.2899 vs 0.2526**，
   **Δ(HYBRID − V1) = +0.03729**（表中按 `method_a = V1` 记为 −0.03729），
-  Bootstrap 95% CI **[+0.03554, +0.03836]**（HYBRID 减 V1 的方向），
+  Bootstrap 95% CI **[+0.03593, +0.03873]**（HYBRID 减 V1 的方向），
   **p(Wilcoxon) = 0.000e+00**（即数值下溢到 0，实际远小于 1e−300），
   **Holm 校正后同样为 0.000e+00**。
 - 效应量：d_z = 0.153，r_rb = 0.239（按 HYBRID 的一方为正）—— 两个方向一致，
