@@ -62,3 +62,17 @@
 或日志一起打进 ZIP；它们都可以由 `run_final` 重建。最终提交包用
 `git archive --format=zip -o "C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip" HEAD`
 生成（包内报告、PPT、讲稿均已入库），最后核对总大小不超过 **100 MB**。
+
+## 5. 最终提交包记录（打包后补记）
+
+- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
+- 构建 commit：`d0daa87`
+- 字节数：`69,994,801`（66.75 MB）
+- 条目数：`169`
+- SHA256：`D39BC8C6B1CC00AC2AFC196BB5D02B522471686936B6AD71283FB66E9D18BD58`
+- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
+- 包内容校验：不含 `.git/`、`pdc/`、`outputs/cache/`、`outputs/candidates/*.npz`、
+  `data/raw/`、`logs/*.log`、`*.pt`；含代码、测试、报告、PPT、讲稿、压缩接口数据与
+  HYBRID Top-10 预测。
+- 说明：本记录在打包后补写，因此该 ZIP 包内的本文件版本不含本记录；
+  以包外本文件与 `coursework_v1.4.sha256.txt` 为准。

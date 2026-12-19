@@ -217,4 +217,18 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 
 > 课程任务书要求只根据“截至当前的历史签到”预测下一地点；本版已按此执行。
 > 仍可改进的低风险项：`tbin` 的 venue×时段先验只用整个训练窗口估计，
-> 对训练窗口内早期实例不是严格逐时刻因果，见 `docs/LEAKAGE_CHECK.md`。
+> 对训练窗口内早期实例不是严格逐时刻因果；val/test 中也有少量 `query_time`
+> 早于训练窗口结束的实例（数量见报告 §3.4）。V1/LR 不是严格逐时刻因果，
+> V2（`full`）/HYBRID/STRONG 不含 `tbin`；详见 `docs/LEAKAGE_CHECK.md`。
+
+---
+
+## 9. 最终提交包
+
+- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
+- 构建 commit：`d0daa87`
+- 字节数：`69,994,801`（66.75 MB）
+- 条目数：`169`
+- SHA256：`D39BC8C6B1CC00AC2AFC196BB5D02B522471686936B6AD71283FB66E9D18BD58`
+- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
+- 本记录在打包后补写；包内本文件为打包时版本。
