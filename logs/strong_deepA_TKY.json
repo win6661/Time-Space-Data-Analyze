@@ -1,0 +1,14 @@
+{
+  "city": "TKY",
+  "sel": [
+    "LRNB:0.5",
+    "TRANSFORMER:0.5"
+  ],
+  "val_mrr": 0.25629693188471875,
+  "val_recall_at_1": 0.16435097068899887,
+  "val_recall_at_5": 0.36002331556909023,
+  "val_recall_at_10": 0.4498834221545489,
+  "k": 10.0,
+  "family": "rrf",
+  "n_combos": 693
+}

@@ -34,9 +34,9 @@
   "batch_size": 256,
   "seed": 20261217,
   "wall_sec_inference": {
-    "val": 8.0,
-    "test": 7.4
+    "val": 2.4,
+    "test": 2.3
   },
   "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b",
-  "wall_sec_total": 229.1
+  "wall_sec_total": 218.4
 }

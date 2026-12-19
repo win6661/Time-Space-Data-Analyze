@@ -2,6 +2,10 @@
 
 来源：[期末大作业任务书](https://gaoyucen.github.io/spatiotemporal-data-course/assignments/final-project/index.html)（东北大学《时空数据分析与挖掘》，2026-12-17 查阅）。
 
+> 当前实现版本：**v1.5**（2026-12-19）。本轮把 **V2 / STRONG / HYBRID** 三个新方法
+> 并入统一的方法注册表与三张指标表，重算图与接口校验，把新方法纳入配对显著性检验，
+> 并把 `run_final` 接到全链路。
+
 - 截止：**2026-12-22 18:00（北京时间）**
 - 形式：每组 4 人，提交一个 **≤100 MB 的 ZIP**，内含代码、PPT 和可选报告
 - 选题：下一地点推荐（Next-POI Recommendation）
@@ -23,9 +27,9 @@
 | 不使用未来 | `prediction_time` 是目标签到时间，仅用于切分/评价；不进入特征、排序或候选生成 |
 | 后续访问评价 | test 目标为时间上更晚的真实签到；Recall@k/MRR 用全部实例作分母 |
 | 候选地点范围 | 冻结 K=300，见 `docs/CANDIDATE_DEFINITION.md` |
-| 方法设计与实现 | 11 维手工特征 + 两阶段 LR + TF 的 RRF 融合，见 `docs/METHODS.md` |
-| 结果与分析 | 指标表、分桶、特征消融、候选 sweep、图与限制说明，见 `outputs/` 和 `docs/` |
-| 代码与运行说明 | `README.md`、`run_final.sh` / `run_final.ps1`、`requirements.txt` |
+| 方法设计与实现 | **12 个方法**：4 基线（POP/FREQ/REC/TF）+ LR + V1（11 维手工特征 + 两阶段 LR + TF 的 RRF 融合）+ 序列模型（GRU/SEQ2/TRANSFORMER）+ 严格因果时间先验（V2）+ 跨轨（STRONG 严格因果 RRF 融合、HYBRID 序列×特征 MLP 重排器）。方法清单的**唯一真源**是 `src/method_registry.py`；见 `docs/METHODS.md`、`docs/STRONG_MODEL.md`、`docs/TIME_PRIOR.md` |
+| 结果与分析 | 指标表（48 行）、分桶表（72 行）、合并表（12 行）、**配对显著性检验（41 组方法对 / 1640 行）**、特征消融、候选 sweep、图与限制说明，见 `outputs/`、`docs/SIGNIFICANCE.md` 和 `docs/` |
+| 代码与运行说明 | `README.md`、`run_final.sh` / `run_final.ps1`（**一键跑通全链路**）、`requirements.txt`；单元测试 `python -m unittest discover -s tests` 不带任何环境变量即可全绿 |
 
 ## 2. 提交材料清单
 
@@ -34,7 +38,7 @@
 | 代码 | 已完成主体 | 当前仓库；建议提交前用干净克隆再跑一遍 `run_final` |
 | 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
 | 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
-| PPT | 待小组完成 | 需要讲清问题、数据、方法、结果、分工 |
+| PPT | 待小组完成 | 需要讲清问题、数据、方法、结果、分工；数字以 `outputs/metrics_pooled_test.csv` 与 `outputs/significance_tests.csv` 为准 |
 | 报告（可选） | 待小组决定 | 可基于 `docs/` 的报告素材整理 |
 | 成员姓名/学号 | 待小组填写 | 提交问卷时填写 4 人信息 |
 
@@ -45,6 +49,11 @@
 3. 所有方法共用同一候选集、同一批实例、同一全实例分母。
 4. 原始 Foursquare 数据不随代码提交；在 `DATA_AUDIT.md` 中给出获取地址与使用范围。
 5. 最后打包前核对 ZIP 大小（≤100 MB），PPT/报告与代码中的数字保持一致。
+6. **显著性检验必须用配对口径**（同一批实例 → 逐实例差值），并同时报告效应量；
+   只报 p 值会把"统计显著"误读成"实际重要"（v1.5 的 V2 vs V1 就是一个反例：
+   p < 1e−107 但 d_z 仅 0.016）。见 `docs/SIGNIFICANCE.md`。
+7. **结论要如实**：HYBRID 相对 V1 的总体优势显著，但**在 NYC 的 cold 桶上不显著**
+   （p(Holm) = 0.597），报告时不能只报总体数字。
 
 ## 4. 打包提示（100 MB 限制）
 

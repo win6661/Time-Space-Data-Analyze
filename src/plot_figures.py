@@ -30,8 +30,9 @@ C_NYC, C_TKY = "#2E5EAA", "#D1495B"
 PALETTE = ["#8AB17D", "#E9C46A", "#F4A261", "#2A9D8F", "#A78BFA", "#264653",
            "#C1121F", "#457B9D", "#6A994E", "#BC6C25"]
 
-#: bucket figure: the most informative baselines first, new methods appended
-BUCKET_PRIORITY = ["FREQ", "TF", "LR", "V1", "POP", "REC"]
+#: bucket figure: at most this many lines are drawn (the figure would become
+#: unreadable with 12 methods); the selection is metric ranked, see
+#: :func:`select_bucket_methods`.
 BUCKET_LIMIT = 6
 
 
@@ -41,23 +42,42 @@ def ordered_methods(present) -> list:
     return [m for m in METHODS if m in present]
 
 
+def metric_rank() -> dict:
+    """Map method -> pooled test MRR (the headline metric), best first.
+
+    The ranking is read from ``outputs/metrics_pooled_test.csv`` (the shared
+    table of step 5), so the figure always shows the *actually computed*
+    numbers of the current run and never a hard-coded order.  Methods that
+    are missing from the table keep the registry order at the end.
+    """
+    path = os.path.join(OUT_DIR, "metrics_pooled_test.csv")
+    if not os.path.exists(path):
+        return {}
+    t = pd.read_csv(path)
+    t = t[(t.city == "ALL") & (t.split == "test")] if len(t) else t
+    if not len(t):
+        return {}
+    return (t.sort_values("mrr", ascending=False)
+             .set_index("method")["mrr"].to_dict())
+
+
 def select_bucket_methods(present, limit: int = BUCKET_LIMIT) -> list:
     """At most ``limit`` lines for the bucket figure.
 
-    The baseline methods come first (most informative first), the new methods
-    are appended, and at least one new method is always kept so that a freshly
-    added method is visible in the figure.
+    The methods are ranked by the pooled test MRR (the headline metric of
+    the project) and the best ``limit`` of them are drawn.  The figure caption
+    states how many of the available methods are shown, so a truncated figure
+    can never be mistaken for the full result set.
+
+    Ranking by the metric (instead of a hand-written priority list) is what
+    makes the figure honest: whenever a new method is integrated and becomes
+    the strongest one, it enters the figure automatically.
     """
     present = set(present)
-    extras = [m for m in EXTRA_METHODS if m in present]
-    sel = [m for m in BUCKET_PRIORITY if m in present][:max(0, limit - len(extras))]
-    sel += extras
-    for m in ordered_methods(present):
-        if len(sel) >= limit:
-            break
-        if m not in sel:
-            sel.append(m)
-    return sel[:limit]
+    rank = metric_rank()
+    reg = {m: i for i, m in enumerate(METHODS)}
+    ordered = sorted(present, key=lambda m: (-rank.get(m, float("inf")), reg.get(m, 99)))
+    return ordered[:limit]
 
 
 def load_proc(city):

@@ -1,0 +1,23 @@
+{
+  "city": "TKY",
+  "route": "B",
+  "config": "{\"emb_dim\": 64, \"hidden_dim\": 64, \"n_layers\": 1, \"hist_len\": 30, \"use_time_gap\": false, \"use_history\": true, \"batch_size\": 256, \"lr\": 0.001, \"epochs\": 4, \"seed\": 20261217, \"alpha\": 0.5, \"label_smooth\": 0.0, \"pop_bias\": true, \"weight_decay\": 0.0, \"temperature\": 1.0}",
+  "teacher": [
+    "LRNB:1",
+    "TF:1",
+    "FREQ:1"
+  ],
+  "selection_split": "val",
+  "val_mrr": 0.18155,
+  "val_recall_at_1": 0.112069,
+  "val_recall_at_5": 0.251106,
+  "val_recall_at_10": 0.311596,
+  "test_mrr": 0.17799,
+  "test_recall_at_1": 0.109919,
+  "test_recall_at_5": 0.244062,
+  "test_recall_at_10": 0.303282,
+  "wall_sec": 215.5,
+  "wall_sec_val": 11.1,
+  "wall_sec_test": 11.8,
+  "note": "route B: listwise soft-label distillation + strictly causal candidate popularity bias; test scored once"
+}

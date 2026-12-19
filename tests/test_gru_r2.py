@@ -5,6 +5,21 @@ and no file inside ``outputs/`` is touched.  The fixtures are synthetic.
 """
 from __future__ import annotations
 
+# --- OpenMP runtime guard -------------------------------------------------
+# torch and scipy each ship their own copy of Intel's OpenMP runtime
+# (libiomp5md.dll).  When both end up in the same process the second one
+# aborts the interpreter ("OMP: Error #15") and the whole test session dies
+# with exit code 3.  ``KMP_DUPLICATE_LIB_OK=TRUE`` is Intel's documented
+# escape hatch and has to be set *before* either library is imported, so it
+# is done here - the very first import of every test module.
+try:  # package layout (``tests.test_*``)
+    from ._openmp_env import enable_duplicate_openmp_ok  # type: ignore
+except ImportError:  # flat layout (``unittest discover -s tests``)
+    from _openmp_env import enable_duplicate_openmp_ok  # type: ignore
+
+enable_duplicate_openmp_ok()
+# ---------------------------------------------------------------------------
+
 import ast
 import inspect
 import os

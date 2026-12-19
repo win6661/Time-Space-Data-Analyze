@@ -1,0 +1,28 @@
+city,family,k,step,sel,n,val_mrr,val_recall_at_1,val_recall_at_5,val_recall_at_10,wall_sec,note
+NYC,rrf,10.0,1,LR:0.25,32156,0.232323,0.135278,0.339719,0.435533,42.8,greedy forward selection (val only)
+NYC,rrf,10.0,2,LR:0.25;TF:0.25,32156,0.238185,0.147251,0.336454,0.43233,46.9,greedy forward selection (val only)
+NYC,rrf,10.0,0,LR:0.25;TF:0.25,32156,0.238185,0.147251,0.336454,0.43233,51.8,"(family, k) refinement of the selected combination"
+NYC,rrf,30.0,0,LR:0.25;TF:0.25,32156,0.238047,0.147251,0.336236,0.431615,51.9,"(family, k) refinement of the selected combination"
+NYC,rrf,60.0,0,LR:0.25;TF:0.25,32156,0.237997,0.147251,0.336174,0.43149,51.9,"(family, k) refinement of the selected combination"
+NYC,z,10.0,0,LR:0.25;TF:0.25,32156,0.23126,0.13618,0.333966,0.429376,52.0,"(family, k) refinement of the selected combination"
+NYC,z,30.0,0,LR:0.25;TF:0.25,32156,0.23126,0.13618,0.333966,0.429376,52.1,"(family, k) refinement of the selected combination"
+NYC,z,60.0,0,LR:0.25;TF:0.25,32156,0.23126,0.13618,0.333966,0.429376,52.2,"(family, k) refinement of the selected combination"
+NYC,rrf,10.0,-1,LR:0.25;TF:0.25,32156,0.238185,0.147251,0.336454,0.43233,52.3,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.5;TF:0.25,32156,0.231737,0.13534,0.33776,0.434693,52.4,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:1;TF:0.25,32156,0.232417,0.135278,0.339439,0.435284,52.5,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:2;TF:0.25,32156,0.232426,0.135278,0.339594,0.43544,52.6,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:4;TF:0.25,32156,0.232384,0.135278,0.339719,0.435502,52.7,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.25;TF:0.25,32156,0.238185,0.147251,0.336454,0.43233,52.7,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.25;TF:0.5,32156,0.228267,0.133194,0.331571,0.42838,52.8,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.25;TF:1,32156,0.227465,0.133194,0.329425,0.42555,52.9,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.25;TF:2,32156,0.22706,0.133163,0.328368,0.423778,53.0,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LR:0.25;TF:4,32156,0.226894,0.133163,0.328275,0.422814,53.1,coordinate weight refinement (val only)
+NYC,rrf,10.0,0,POP:1,32156,0.014268,0.004043,0.015238,0.023324,53.2,single method reference
+NYC,rrf,10.0,0,FREQ:1,32156,0.227021,0.134656,0.326129,0.421508,53.3,single method reference
+NYC,rrf,10.0,0,REC:1,32156,0.149341,0.055448,0.248507,0.371968,53.3,single method reference
+NYC,rrf,10.0,0,TF:1,32156,0.226814,0.133163,0.328275,0.422689,53.4,single method reference
+NYC,rrf,10.0,0,LR:1,32156,0.232323,0.135278,0.339719,0.435533,53.5,single method reference
+NYC,rrf,10.0,0,V1:1,32156,0.22996,0.134874,0.333499,0.430619,53.6,single method reference
+NYC,rrf,10.0,0,GRU:1,32156,0.174669,0.110151,0.237343,0.294813,53.7,single method reference
+NYC,rrf,10.0,0,SEQ2:1,32156,0.180235,0.113105,0.248414,0.303303,53.7,single method reference
+NYC,rrf,10.0,0,TRANSFORMER:1,32156,0.18974,0.124487,0.254976,0.309305,53.8,single method reference

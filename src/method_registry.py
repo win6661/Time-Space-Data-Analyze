@@ -34,8 +34,15 @@ BASE_METHODS = ["POP", "FREQ", "REC", "TF", "LR", "V1"]
 #: methods added by the later members.  R1 adds "GRU"; R2 adds "SEQ2"
 #: (sequence route 2: GRU + cold-venue fallback fusion) and "TRANSFORMER"
 #: (the R2-B pure sequence route: a self-attention encoder); R3 appends "V2"
-#: here and nothing else has to change.
-EXTRA_METHODS = ["GRU", "SEQ2", "TRANSFORMER"]
+#: (strictly causal time priors) and the cross-track methods "STRONG"
+#: (strictly causal multi-method RRF fusion) and "HYBRID" (GRU user vector +
+#: strictly causal candidate features -> MLP reranker).
+#:
+#: The method token is the *file name* token of the side rank file
+#: (``outputs/v1_ranks_<method>_<city>_<split>.csv``), lower case on disk and
+#: upper case here.  It must not contain an underscore - the side file regex
+#: ``_SIDE_FILE_RE`` only accepts ``[A-Za-z0-9]+`` for the method token.
+EXTRA_METHODS = ["GRU", "SEQ2", "TRANSFORMER", "V2", "STRONG", "HYBRID"]
 
 METHODS = BASE_METHODS + EXTRA_METHODS
 

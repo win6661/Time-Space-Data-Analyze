@@ -1,0 +1,53 @@
+city,family,k,step,sel,n,val_mrr,val_recall_at_1,val_recall_at_5,val_recall_at_10,wall_sec,note
+NYC,rrf,10.0,1,LRNB:0.25,32156,0.231778,0.135185,0.338319,0.434849,146.6,greedy forward selection (val only)
+NYC,rrf,10.0,2,LRNB:0.25;TF:0.25,32156,0.237926,0.147251,0.335583,0.43006,155.6,greedy forward selection (val only)
+NYC,rrf,10.0,0,LRNB:0.25;TF:0.25,32156,0.237926,0.147251,0.335583,0.43006,165.8,"(family, k) refinement of the selected combination"
+NYC,rrf,30.0,0,LRNB:0.25;TF:0.25,32156,0.237824,0.147251,0.335521,0.429811,166.0,"(family, k) refinement of the selected combination"
+NYC,rrf,60.0,0,LRNB:0.25;TF:0.25,32156,0.237781,0.147251,0.335521,0.429593,166.2,"(family, k) refinement of the selected combination"
+NYC,z,10.0,0,LRNB:0.25;TF:0.25,32156,0.230896,0.136118,0.33353,0.428691,166.4,"(family, k) refinement of the selected combination"
+NYC,z,30.0,0,LRNB:0.25;TF:0.25,32156,0.230896,0.136118,0.33353,0.428691,166.6,"(family, k) refinement of the selected combination"
+NYC,z,60.0,0,LRNB:0.25;TF:0.25,32156,0.230896,0.136118,0.33353,0.428691,166.8,"(family, k) refinement of the selected combination"
+NYC,rrf,10.0,-1,LRNB:0.25;TF:0.25,32156,0.237926,0.147251,0.335583,0.43006,167.0,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.5;TF:0.25,32156,0.231292,0.135247,0.336267,0.432143,167.2,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:1;TF:0.25,32156,0.231874,0.135185,0.337946,0.43376,167.4,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:2;TF:0.25,32156,0.231875,0.135185,0.338475,0.434942,167.6,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:4;TF:0.25,32156,0.231825,0.135185,0.338319,0.43488,167.8,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.25;TF:0.25,32156,0.237926,0.147251,0.335583,0.43006,168.0,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.25;TF:0.5,32156,0.228075,0.133226,0.330918,0.426919,168.2,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.25;TF:1,32156,0.227386,0.133163,0.329239,0.424804,168.5,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.25;TF:2,32156,0.22703,0.133163,0.328337,0.423374,168.7,coordinate weight refinement (val only)
+NYC,rrf,10.0,-1,LRNB:0.25;TF:4,32156,0.226883,0.133163,0.328275,0.42272,169.0,coordinate weight refinement (val only)
+NYC,rrf,10.0,0,POP:1,32156,0.014268,0.004043,0.015238,0.023324,169.1,single method reference
+NYC,rrf,10.0,0,FREQ:1,32156,0.227021,0.134656,0.326129,0.421508,169.3,single method reference
+NYC,rrf,10.0,0,REC:1,32156,0.149341,0.055448,0.248507,0.371968,169.5,single method reference
+NYC,rrf,10.0,0,TF:1,32156,0.226814,0.133163,0.328275,0.422689,169.6,single method reference
+NYC,rrf,10.0,0,LRNB:1,32156,0.231778,0.135185,0.338319,0.434849,169.8,single method reference
+NYC,rrf,10.0,0,GRU:1,32156,0.174669,0.110151,0.237343,0.294813,170.0,single method reference
+NYC,rrf,10.0,0,SEQ2:1,32156,0.180235,0.113105,0.248414,0.303303,170.2,single method reference
+NYC,rrf,10.0,0,TRANSFORMER:1,32156,0.18974,0.124487,0.254976,0.309305,170.4,single method reference
+TKY,rrf,10.0,1,LRNB:0.25,84064,0.248275,0.140226,0.373275,0.478576,362.9,greedy forward selection (val only)
+TKY,rrf,10.0,2,LRNB:0.25;TRANSFORMER:0.25,84064,0.256297,0.164351,0.360023,0.449883,382.3,greedy forward selection (val only)
+TKY,rrf,10.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.256297,0.164351,0.360023,0.449883,395.9,"(family, k) refinement of the selected combination"
+TKY,rrf,30.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.255286,0.164268,0.357347,0.444792,396.2,"(family, k) refinement of the selected combination"
+TKY,rrf,60.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.254588,0.164232,0.35611,0.441485,396.5,"(family, k) refinement of the selected combination"
+TKY,z,10.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.249782,0.145437,0.373013,0.466097,396.8,"(family, k) refinement of the selected combination"
+TKY,z,30.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.249782,0.145437,0.373013,0.466097,397.1,"(family, k) refinement of the selected combination"
+TKY,z,60.0,0,LRNB:0.25;TRANSFORMER:0.25,84064,0.249782,0.145437,0.373013,0.466097,397.5,"(family, k) refinement of the selected combination"
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:0.25,84064,0.256297,0.164351,0.360023,0.449883,397.9,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.5;TRANSFORMER:0.25,84064,0.251026,0.145948,0.371467,0.47126,398.2,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:1;TRANSFORMER:0.25,84064,0.250732,0.143748,0.374607,0.477255,398.5,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:2;TRANSFORMER:0.25,84064,0.249413,0.14169,0.374393,0.478861,398.7,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:4;TRANSFORMER:0.25,84064,0.24834,0.140226,0.373584,0.478909,399.0,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:0.25,84064,0.256297,0.164351,0.360023,0.449883,399.3,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:0.5,84064,0.239197,0.147852,0.338908,0.414922,399.5,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:1,84064,0.230127,0.144366,0.322433,0.392023,399.8,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:2,84064,0.223719,0.141535,0.311013,0.379152,400.1,coordinate weight refinement (val only)
+TKY,rrf,10.0,-1,LRNB:0.25;TRANSFORMER:4,84064,0.219857,0.13981,0.305018,0.372657,400.3,coordinate weight refinement (val only)
+TKY,rrf,10.0,0,POP:1,84064,0.053266,0.023149,0.07637,0.101113,400.6,single method reference
+TKY,rrf,10.0,0,FREQ:1,84064,0.238545,0.138942,0.351149,0.447088,400.9,single method reference
+TKY,rrf,10.0,0,REC:1,84064,0.151271,0.058563,0.24134,0.363235,401.1,single method reference
+TKY,rrf,10.0,0,TF:1,84064,0.237737,0.136396,0.352815,0.448123,401.3,single method reference
+TKY,rrf,10.0,0,LRNB:1,84064,0.248275,0.140226,0.373275,0.478576,401.6,single method reference
+TKY,rrf,10.0,0,GRU:1,84064,0.200393,0.119064,0.286889,0.35831,401.8,single method reference
+TKY,rrf,10.0,0,SEQ2:1,84064,0.206591,0.12299,0.29625,0.369195,402.0,single method reference
+TKY,rrf,10.0,0,TRANSFORMER:1,84064,0.218715,0.13981,0.303317,0.368505,402.2,single method reference

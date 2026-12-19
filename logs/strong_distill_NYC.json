@@ -1,0 +1,23 @@
+{
+  "city": "NYC",
+  "route": "B",
+  "config": "{\"emb_dim\": 64, \"hidden_dim\": 64, \"n_layers\": 1, \"hist_len\": 30, \"use_time_gap\": false, \"use_history\": true, \"batch_size\": 256, \"lr\": 0.001, \"epochs\": 4, \"seed\": 20261217, \"alpha\": 0.5, \"label_smooth\": 0.0, \"pop_bias\": true, \"weight_decay\": 0.0, \"temperature\": 1.0}",
+  "teacher": [
+    "LRNB:1",
+    "TF:1",
+    "FREQ:1"
+  ],
+  "selection_split": "val",
+  "val_mrr": 0.175622,
+  "val_recall_at_1": 0.114909,
+  "val_recall_at_5": 0.233456,
+  "val_recall_at_10": 0.286478,
+  "test_mrr": 0.172742,
+  "test_recall_at_1": 0.115201,
+  "test_recall_at_5": 0.225722,
+  "test_recall_at_10": 0.277393,
+  "wall_sec": 110.0,
+  "wall_sec_val": 4.0,
+  "wall_sec_test": 3.8,
+  "note": "route B: listwise soft-label distillation + strictly causal candidate popularity bias; test scored once"
+}

@@ -1,0 +1,81 @@
+{
+  "city": "NYC",
+  "route": "E",
+  "config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217,
+    "mlp_hidden": 64,
+    "dropout": 0.1,
+    "weight_decay": 0.0
+  },
+  "val_mrr": 0.26297420439711505,
+  "test_mrr": 0.2766046743322146,
+  "history": {
+    "city": "NYC",
+    "route": "E",
+    "loss_curve": [
+      {
+        "epoch": 1,
+        "loss": 3.256699,
+        "batches": 401,
+        "seconds": 52.7
+      },
+      {
+        "epoch": 2,
+        "loss": 3.015541,
+        "batches": 401,
+        "seconds": 47.6
+      },
+      {
+        "epoch": 3,
+        "loss": 2.966179,
+        "batches": 401,
+        "seconds": 46.0
+      },
+      {
+        "epoch": 4,
+        "loss": 2.912943,
+        "batches": 401,
+        "seconds": 46.9
+      }
+    ],
+    "wall_sec_fit": 201.3,
+    "n_train_instances": 155194,
+    "n_train_used": 102453,
+    "sampling": "full",
+    "batch_size": 256,
+    "config": {
+      "emb_dim": 64,
+      "hidden_dim": 64,
+      "n_layers": 1,
+      "hist_len": 30,
+      "use_time_gap": false,
+      "batch_size": 256,
+      "lr": 0.001,
+      "epochs": 4,
+      "seed": 20261217,
+      "mlp_hidden": 64,
+      "dropout": 0.1,
+      "weight_decay": 0.0
+    },
+    "feats": [
+      "freq",
+      "rec",
+      "trans",
+      "spatial",
+      "pop",
+      "time",
+      "cat",
+      "share",
+      "top1",
+      "hg"
+    ]
+  }
+}
