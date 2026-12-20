@@ -1,0 +1,96 @@
+# 附加实验：类别加权、FGM 对抗训练与候选 embedding
+
+> 探索性实验，**未并入最终 12 方法主结果**；实验脚本、val/test 结果与
+> checkpoint 均与主包隔离。最终提交包仍为 coursework_v1.4.zip（SHA256 以
+> `提交物/coursework_v1.4.sha256.txt` 为准）。
+>
+> 后续处理：FGM 已作为可选训练开关加入 `src/step9_strong.py`（默认 `fgm_eps=0`，
+> 主结果不变）；本文件与类别加权/候选 embedding 的实验脚本和产物按小组要求
+> 只保留在 git 仓库，通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
+
+## 1. 实验设置
+
+- 模型：最终 HYBRID（GRU 用户向量 + 10 维严格因果候选特征 → MLP）。
+- 数据/协议：与主实验完全一致；NYC 用全部训练实例，TKY 用发布配置的
+  100,000 个训练实例；随机种子 20261217，4 epoch，batch size 与学习率同主配置。
+- 候选集、特征缓存、候选召回均未改变；因此差异只来自训练目标/正则。
+
+### 1.1 类别加权
+
+- 类别：地点（venue）类别，即候选排序中的真实地点。
+- 权重：用**完整训练集**中目标地点出现频率 `freq(v)` 的 `freq(v)^(-alpha)`
+  作为该实例的损失权重，按采样后训练集均值归一化为 1。
+- 测试 `alpha = 0.25 / 0.5`；alpha 越大，越偏向冷门地点。
+
+### 1.2 FGM 对抗训练
+
+- Fast Gradient Method：对 GRU 历史 token 的 venue embedding 输出按
+  `eps * grad / ||grad||` 做扰动，再计算对抗损失；干净损失与对抗损失梯度
+  共同更新参数。embedding 权重本身不被修改，padding 位置不做扰动。
+- 测试 `eps = 0.2 / 0.5`。baseline 为 `eps=0`。
+
+### 1.3 候选 venue embedding
+
+- 在 HYBRID 的 MLP 输入中额外拼接候选地点的 venue embedding
+  （与 GRU 历史编码共享同一张 venue embedding 表）。
+- 这是对“排序端缺候选身份表示”的直接对照；不改变候选集与特征。
+- 只评估 val，未在 test 上继续评估。
+
+## 2. Val 结果（全部用全实例分母）
+
+| 配置 | val MRR | val R@1 | val R@5 | val R@10 | venue_cold MRR |
+|---|---:|---:|---:|---:|---:|
+| base HYBRID | 0.285400 | 0.185287 | 0.400138 | 0.487661 | 0.034740 |
+| cw025 | 0.273861 | 0.176682 | 0.383196 | 0.472759 | 0.043940 |
+| cw05 | 0.243039 | 0.154130 | 0.337971 | 0.425391 | 0.053742 |
+| fgm02 | **0.287045** | 0.187257 | **0.402624** | **0.489141** | 0.035801 |
+| fgm05 | **0.287045** | **0.187515** | 0.401859 | 0.488642 | 0.035953 |
+| cw05 + fgm02 | 0.243507 | 0.154285 | 0.339348 | 0.426415 | 0.055118 |
+| candemb | 0.284136 | 0.186044 | 0.397668 | 0.483764 | 0.038085 |
+
+base 的 val 结果与主仓库已发布 HYBRID 完全一致，说明实验训练循环是受控的。
+
+## 3. 选定 FGM02 的 test 结果
+
+按 val 选择 `fgm02`（与 fgm05 的 MRR 相同，但 R@5/R@10 更好、扰动更小）。
+test 只评估这一次：
+
+| 城市 | base MRR | FGM02 MRR | ΔMRR | p(Wilcoxon) |
+|---|---:|---:|---:|---:|
+| NYC | 0.276605 | 0.278429 | +0.001824 | 0.0538 |
+| TKY | 0.295036 | 0.296519 | +0.001483 | 1.64e-15 |
+| ALL | 0.289919 | **0.291496** | **+0.001578（+0.54%）** | 3.09e-14 |
+
+test 的 R@1/R@5/R@10 也同步小幅提升（合并 0.187158→0.188747 /
+0.409534→0.410640 / 0.499925→0.501146）。
+
+## 4. 结论与建议
+
+1. **FGM 有效但幅度小**：合并 val MRR +0.58%、test MRR +0.54%，方向在两城
+   和 R@1/R@5/R@10 上一致；合并 test 的 Wilcoxon p=3.09e-14，NYC 单城 p=0.054
+   不显著。训练时间约 1.7 倍。属于可用的鲁棒性正则，但不足以大幅改变主结论。
+2. **类别加权是明显的 trade-off**：venue_cold MRR 显著提高（cw05 下 NYC
+   0.0572→0.0785、TKY 0.0170→0.0342），但全实例 MRR 显著下降（cw05 合并
+   0.2854→0.2430）。原因是全实例指标主要由热门/重复地点主导，给冷门类别
+   加权会牺牲这些实例。它适合做“冷启动专用”辅助模型，不适合替换主 HYBRID。
+3. 若只加入一个改动，建议 **FGM eps=0.2**；类别加权不建议进入主方法。
+   是否替换最终 HYBRID 需另行决定，因为会牵动 12 方法主表、显著性检验、
+   报告/PPT 与提交包。
+   候选 venue embedding 的对照结果也偏负：整体 val MRR 0.285400→0.284136，
+   但 R@1 0.185287→0.186044、venue_cold MRR 0.034740→0.038085；暂不采用。
+4. 当前结果来自单随机种子和单次 val 选择；若要写入正式结论，建议补
+   2–3 个 seed 验证稳定性后再定。
+
+## 5. 复现入口
+
+```bash
+python src/exp_hybrid_robustness.py --city NYC --names base,cw05,fgm02,cw05_fgm02
+python src/exp_hybrid_robustness.py --city TKY --names base,cw05,fgm02,cw05_fgm02
+python src/exp_hybrid_robustness.py --city NYC --names candemb
+python src/exp_hybrid_robustness.py --city TKY --names candemb
+```
+
+结果：`outputs/exp_hybrid_robustness_{CITY}.csv`、
+`outputs/exp_hybrid_robustness_summary.csv`、
+`outputs/exp_hybrid_test_fgm02_summary.csv`；
+checkpoint 在 `outputs/cache/exp/`，日志在 `logs/exp_hybrid_*`。

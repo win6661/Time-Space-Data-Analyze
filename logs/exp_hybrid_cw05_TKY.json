@@ -1,0 +1,64 @@
+{
+  "city": "TKY",
+  "route": "E-exp",
+  "name": "cw05",
+  "alpha": 0.5,
+  "fgm_eps": 0.0,
+  "loss_curve": [
+    {
+      "epoch": 1,
+      "loss": 3.940913,
+      "batches": 391,
+      "seconds": 152.0
+    },
+    {
+      "epoch": 2,
+      "loss": 3.688891,
+      "batches": 391,
+      "seconds": 135.8
+    },
+    {
+      "epoch": 3,
+      "loss": 3.62392,
+      "batches": 391,
+      "seconds": 120.5
+    },
+    {
+      "epoch": 4,
+      "loss": 3.549078,
+      "batches": 391,
+      "seconds": 115.6
+    }
+  ],
+  "wall_sec_fit": 563.2,
+  "n_train_instances": 393422,
+  "n_train_used": 100000,
+  "sampling": "sampled:100000",
+  "batch_size": 256,
+  "config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217,
+    "mlp_hidden": 64,
+    "dropout": 0.1,
+    "weight_decay": 0.0
+  },
+  "feats": [
+    "freq",
+    "rec",
+    "trans",
+    "spatial",
+    "pop",
+    "time",
+    "cat",
+    "share",
+    "top1",
+    "hg"
+  ]
+}

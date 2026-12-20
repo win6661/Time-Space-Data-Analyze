@@ -1,0 +1,2 @@
+city,route,config,val_mrr,val_recall_at_1,val_recall_at_5,val_recall_at_10,test_mrr,test_recall_at_1,test_recall_at_5,test_recall_at_10,wall_sec,note
+TKY,B,distill_gru,0.18155,0.112069,0.251106,0.311596,0.17799,0.109919,0.244062,0.303282,215.5,route B: listwise soft-label distillation + strictly causal candidate popularity bias; test scored once

@@ -1,0 +1,34 @@
+{
+  "city": "NYC",
+  "route": "A",
+  "pool": [
+    "POP",
+    "FREQ",
+    "REC",
+    "TF",
+    "LR",
+    "V1",
+    "GRU",
+    "SEQ2",
+    "TRANSFORMER"
+  ],
+  "family": "rrf",
+  "k": 10.0,
+  "selection": {
+    "LR": 0.25,
+    "TF": 0.25
+  },
+  "selection_split": "val",
+  "val_n": 32156,
+  "val_mrr": 0.238185,
+  "val_recall_at_1": 0.147251,
+  "val_recall_at_5": 0.336454,
+  "val_recall_at_10": 0.43233,
+  "test_n": 31623,
+  "test_mrr": 0.251167,
+  "test_recall_at_1": 0.154982,
+  "test_recall_at_5": 0.359485,
+  "test_recall_at_10": 0.457262,
+  "wall_sec": 4.3,
+  "note": "route A: fusion weights selected on val only; test scored once"
+}

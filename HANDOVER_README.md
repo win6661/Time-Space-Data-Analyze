@@ -1,7 +1,9 @@
 # 交接说明（成员 1 → 成员 2/3/4）
 
-> 本文件写给**后面接手的人**。当前版本 **v1.3（2026-12-17）**，已经修过一轮
-> 代码审计问题，并按课程任务书把预测时间锚改为 `query_time`（最后一条历史签到）。
+> 本文件写给**后面接手的人**。当前版本 **v1.5（2026-12-19）**：在 v1.3（修过一轮
+> 代码审计问题、把预测时间锚改为 `query_time`）的基础上，
+> **把 V2 / STRONG / HYBRID 三个新方法并入统一的方法注册表与三张指标表，
+> 把新方法纳入配对显著性检验，并把 `run_final` 接到全链路**。
 > 目标仍然是：你不需要重新理解整个项目，就能跑起来、拿到数据、知道哪里可以改、哪里不能动。
 
 ---
@@ -12,7 +14,7 @@
 
 ## 1. 环境与运行
 
-- Python **3.14**（Windows 11），依赖为 `numpy / pandas / matplotlib` 和时区数据包 `tzdata`，见仓库根目录 `requirements.txt`。没有 GPU，没有 LightGBM/Torch。
+- Python **3.14**（Windows 11），依赖为 `numpy / pandas / scipy / torch / matplotlib` 和时区数据包 `tzdata`，见仓库根目录 `requirements.txt`。只用 CPU，没有 GPU，也没有 LightGBM。
 - 仓库只分发 `data/final/*.csv.gz`；原始数据和未压缩中间文件不入库。
   因此干净克隆的推荐入口是：
 
@@ -26,25 +28,20 @@ Windows PowerShell 用 `.\run_final.ps1`；或设置 `$env:RUN_ABLATION="1"` 后
 若系统默认 `bash` 是未安装 Python 的 WSL，请改用 Git Bash。
 PowerShell 执行策略阻止时可用 `pwsh -ExecutionPolicy Bypass -File .\run_final.ps1`。
 
-- 分步执行：
+- 分步执行（完整命令以 `run_final.sh` / `run_final.ps1` 为准；关键是
+  `step7/step8` 的 fit 先于 `step4` fit，`step7/step8` 的 apply 后于 `step4` apply）：
 
-```bash
-python src/step0_bootstrap.py --force   # 从 data/final/*.csv.gz 重建 processed / splits / venues
-python src/step3_candidates.py NYC      # 生成 NYC train/val/test 候选集 NPZ
-python src/step3_candidates.py TKY
-python src/step4_methods.py fit NYC 20000
-python src/step4_methods.py fit TKY 20000
-python src/step4_methods.py apply NYC val,test 1.0
-python src/step4_methods.py apply TKY val,test 1.0
-python src/step5_metrics.py
-python src/merge_final.py
-python tools/pack_outputs.py
-python tools/check_interface.py
-python src/plot_figures.py
+```text
+step0 -> step3 -> step7/step8 fit -> step4 fit/apply -> step7/step8 apply
+      -> step9 -> step10 -> step5 -> step11 -> merge -> pack -> check_interface -> plot
 ```
 
 - 只有在拿到原始 Foursquare CSV 时才需要 `python src/step2_build.py NYC` / `TKY`；
   原始数据不是复现当前结果的必要条件。原始下载来源与文件放置方式见 `docs/DATA_AUDIT.md`。
+  `step0`/`run_final` 默认读取 `data/final/*.csv.gz`；从原始数据重建后如需更新压缩接口，
+  要手动重新压缩 `data/final` 的 `processed_checkins/train/val/test` 四个表
+  （`tools/pack_outputs.py` 自动打包 `venues.csv`、`v1_predictions*.csv` 与
+  `hybrid_predictions*.csv`；四个接口表需手动压缩）。
 
 ## 2. 目录结构
 
@@ -72,6 +69,13 @@ python src/plot_figures.py
 │   ├── step4_methods.py         # 特征、基线、V1、训练与打分
 │   ├── step5_metrics.py         # 全实例口径指标 + 分桶
 │   ├── step6_ablation.py        # 特征组消融
+│   ├── step7_gru.py             # GRU 序列模型
+│   ├── step8_seq2.py            # SEQ2 + TRANSFORMER
+│   ├── step9_strong.py          # STRONG + HYBRID
+│   ├── step10_causal_time.py    # V2 严格因果时间先验
+│   ├── step11_significance.py   # 配对显著性检验
+│   ├── method_registry.py       # 12 个方法的单一真源
+│   ├── poi_common.py            # 路径 / 时间 / 空间通用工具
 │   ├── merge_final.py           # 合并两城接口
 │   └── plot_figures.py
 ├── tools/
@@ -87,7 +91,7 @@ python src/plot_figures.py
 │   ├── v1_metrics.csv
 │   └── interface_check.json
 ├── docs/
-└── tests/test_core.py
+└── tests/                       # 单元测试（test_core.py、test_gru.py、test_time_prior.py 等）
 ```
 
 ## 3. 代码地图（改哪里看哪里）
@@ -100,6 +104,12 @@ python src/plot_figures.py
 | `src/step3_candidates.py` | REPEAT/SPATIAL/POPULAR 三层候选，K=300 | 候选规模、半径、召回策略 |
 | `src/step4_methods.py` | 特征引擎、POP/FREQ/REC/TF/LR、两阶段训练、RRF | 特征、模型、融合权重 |
 | `src/step5_metrics.py` | Recall@k / MRR / 候选召回 / 分桶 | 指标口径 |
+| `src/step7_gru.py` | GRU 序列模型（fit/apply/ablate/paired） | 序列模型结构、训练与评估 |
+| `src/step8_seq2.py` | SEQ2 冷门兜底 + TRANSFORMER（fit/apply/ablate） | 序列路线融合与自注意力编码器 |
+| `src/step9_strong.py` | STRONG（因果 RRF 融合）与 HYBRID（交叉编码器重排） | 跨轨融合与重排器 |
+| `src/step10_causal_time.py` | V2 严格因果时间先验特征与消融 | 时间先验、因果计数 |
+| `src/step11_significance.py` | 配对 Wilcoxon / Bootstrap / Holm / 效应量 | 显著性检验 |
+| `src/method_registry.py` | 12 个方法的单一真源 | 方法注册与表格闸门 |
 | `src/merge_final.py` | 两城合并为接口文件 | 输出格式 |
 | `tools/check_interface.py` | 可执行合规校验 | 接口验收 |
 
@@ -109,6 +119,8 @@ python src/plot_figures.py
 2. **`data/final/processed_checkins.csv.gz`**：清洗后全量签到；**`data/final/venues.csv.gz`**：`venue_index` ↔ `venue_id`/坐标映射。
 3. **`outputs/candidates/<CITY>_<split>.npz`**：`step3_candidates.py` 生成；包含每实例 ≤300 个候选（`cand` 扁平 + `ptr` 指针）。由于体积大，不随仓库分发。
 4. **`outputs/v1_predictions.csv.gz`**：V1 的测试集预测（rank1..rank10，真实 `venue_id`）；`v1_predictions_val.csv.gz` 为验证集。
+   **`outputs/hybrid_predictions.csv.gz`**：最终方法 HYBRID 的测试集 Top-10 预测
+   （列结构同上）；`hybrid_predictions_val.csv.gz` 为验证集。
 5. **`outputs/v1_metrics.csv`**：`metric,value` 两列，是约定的指标接口。
 
 读取候选集示例：
@@ -136,7 +148,7 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - **成员 3（时间维度）**：`CityData` 使用城市 IANA 时区的 56 个 3 小时时段桶；
   旧的 UTC 版时段特征不要再复用。可以扩展工作日/周末、小时级、节假日等，
   但时间先验必须只用训练窗口或 `query_time` 之前的数据。
-- **成员 4（评估与报告）**：`v1_ranks_*.csv` 是配对检验的输入；
+- **成员 4（评估、显著性、图表/复现与报告）**：`v1_ranks_*.csv` 是配对检验的输入；
   分桶已改为按**训练窗口签到数**三分位，不是测试窗口活跃度。
   指标表 `outputs/metrics_table.csv` 可直接作为报告表格来源。
 
@@ -168,12 +180,55 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - [x] 数据清洗、编号、时间切分（两城）
 - [x] 候选集（K=300，test 召回 NYC 0.7030 / TKY 0.7636）
 - [x] 4 个基线 + V1（11 维特征、两阶段 LR、RRF；指标表另列 LR 单模型阶段）
-- [x] 指标、分桶、消融、图、文档（v1.3 已重算）
-- [x] 干净克隆重建 + 接口/指标自动校验 + 最小单测
-- [ ] 成员 2：序列模型（GRU/Transformer）
-- [ ] 成员 3：时间先验增强
-- [ ] 成员 4：显著性检验 + 最终报告
+- [x] 成员 2：序列模型 GRU / SEQ2 / TRANSFORMER
+- [x] 成员 3：严格因果时间先验 V2
+- [x] 跨轨：STRONG（严格因果 RRF 融合）/ HYBRID（序列×特征 MLP 重排器）
+- [x] 统一方法注册表（`src/method_registry.py`，**12 个方法**，单一真源）
+- [x] 指标 / 分桶 / 合并三张表（v1.5 重算：48 / 72 / 12 行）
+- [x] 图 fig3 / fig4（含新方法；v1.5 重算）
+- [x] 接口与指标校验（`tools/check_interface.py` → `interface check: PASS`）
+- [x] 配对显著性检验（41 组方法对、1640 行；见 `docs/SIGNIFICANCE.md`）
+- [x] 干净克隆完整重跑（commit f2a00b6；STRONG/HYBRID/V2 与 train 特征缓存从零生成）+
+      接口/指标自动校验 + 单测（`run_final.ps1` 退出码 0，接口 PASS，138 个用例 OK）
+- [x] **单元测试整体可跑**：`python -m unittest discover -s tests` 不带任何环境变量、
+      退出码 0、全绿（138 个用例）
+- [x] 成员 4：最终报告 + PPT（`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、
+      `docs/汇报PPT_讲稿.md`；成员姓名/学号待填写）
+
+> 干净克隆验证于 2026-12-20 凌晨完成（12-19 23:50 开始，耗时约 55 分钟）；验证时 LRNB 权重缓存随仓库复用。
+> 如需在当前工作区强制重训，删除 `outputs/v1_ranks_*` 与 `outputs/cache/` 后再跑 `run_final`。
+
+### 8.1 v1.5 的关键改动（接手前必读）
+
+1. **方法注册表是唯一真源**：`src/method_registry.py` 的 `EXTRA_METHODS` 决定
+   有哪些方法；三张表、接口校验、图、显著性检验**全部**从它读。
+   要加方法 = 在注册表加一行 + 写 `outputs/v1_ranks_<方法名>_{CITY}_{split}.csv`。
+   **方法名不能含下划线**（`_SIDE_FILE_RE` 只接受 `[A-Za-z0-9]+`）。
+2. **方法级闸门**：`rank_<方法名>` 必须在**全部** (city, split) 组合上存在，
+   否则整方法从三张表里剔除并打汇总 WARN（不做逐格跳过）。
+3. **`step5` 必须排在所有产出排名文件的步骤之后**（step4/7/8/9/10），
+   `run_final.sh` / `run_final.ps1` 已按此顺序接线。
+4. **单元测试的 OpenMP 陷阱**：torch 与 scipy 各带一份 `libiomp5md.dll`，
+   同进程加载两份会让解释器 abort（exit 3）。修复靠
+   `tests/_openmp_env.py`（设置 `KMP_DUPLICATE_LIB_OK=TRUE`），
+   **每个测试模块都必须把它作为第一个导入**——
+   新增测试模块时请照抄这个 shim，否则整个测试会话又会 abort。
+   回归测试在 `tests/test_openmp_env.py`。
 
 > 课程任务书要求只根据“截至当前的历史签到”预测下一地点；本版已按此执行。
 > 仍可改进的低风险项：`tbin` 的 venue×时段先验只用整个训练窗口估计，
-> 对训练窗口内早期实例不是严格逐时刻因果，见 `docs/LEAKAGE_CHECK.md`。
+> 对训练窗口内早期实例不是严格逐时刻因果；val/test 中也有少量 `query_time`
+> 早于训练窗口结束的实例（数量见报告 §3.4）。V1/LR 不是严格逐时刻因果，
+> V2（`full`）/HYBRID/STRONG 不含 `tbin`；详见 `docs/LEAKAGE_CHECK.md`。
+
+---
+
+## 9. 最终提交包
+
+- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
+- 构建 commit：`ae02f09`
+- 字节数：`69,997,854`（66.76 MB）
+- 条目数：`169`
+- SHA256：`CFB19CA362C844552EF1BD8ACD4313CA7EAC2D36DEBD0E540D47D74D58AAA47A`
+- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
+- 本记录在打包后补写；包内本文件为打包时版本。

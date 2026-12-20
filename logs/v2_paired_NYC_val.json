@@ -1,0 +1,28 @@
+{
+  "city": "NYC",
+  "split": "val",
+  "n": 32156,
+  "v1": {
+    "mrr": 0.238,
+    "recall_at_1": 0.1473,
+    "recall_at_5": 0.3362,
+    "recall_at_10": 0.4315,
+    "candidate_recall": 0.6727
+  },
+  "v2": {
+    "mrr": 0.2385,
+    "recall_at_1": 0.1475,
+    "recall_at_5": 0.3371,
+    "recall_at_10": 0.4324,
+    "candidate_recall": 0.6727
+  },
+  "mrr_delta": 0.0005,
+  "win": 4281,
+  "tie": 14204,
+  "loss": 3146,
+  "n_win_loss": 7427,
+  "sign_test_p": 1.0829591330013683e-39,
+  "v1_hit_only": 0,
+  "v2_hit_only": 0,
+  "note": "win/loss counted on instances where both methods hit the candidate set; sign_test_p is a two-sided binomial sign test on those instances; candidate_recall is identical by construction (same candidate sets)"
+}

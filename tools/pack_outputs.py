@@ -21,6 +21,10 @@ FILES = (
      os.path.join("outputs", "v1_predictions.csv.gz")),
     (os.path.join("outputs", "v1_predictions_val.csv"),
      os.path.join("outputs", "v1_predictions_val.csv.gz")),
+    (os.path.join("outputs", "hybrid_predictions.csv"),
+     os.path.join("outputs", "hybrid_predictions.csv.gz")),
+    (os.path.join("outputs", "hybrid_predictions_val.csv"),
+     os.path.join("outputs", "hybrid_predictions_val.csv.gz")),
 )
 
 

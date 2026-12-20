@@ -1,0 +1,7 @@
+city,route,config,val_mrr,val_recall_at_1,val_recall_at_5,val_recall_at_10,wall_sec,n_trainable_params,n_total_params,note
+TKY,D,transformer_full_L1,0.202134,0.130401,0.275481,0.334436,273.9,4016193,4016193,"1-layer pre-LN encoder, full fine-tuning (the R2 reference config); val only"
+NYC,D,transformer_lora,0.090808,0.055542,0.114007,0.148588,237.7,7168,2563777,"2-layer pre-LN encoder, LoRA r=8 on the QKV projections (base frozen); val only"
+NYC,D,transformer_full,0.184354,0.11749,0.251399,0.309025,282.9,2563777,2563777,"2-layer pre-LN encoder, full fine-tuning; val only"
+NYC,D,transformer_full_L1,0.183503,0.119449,0.246735,0.303147,159.9,2510593,2510593,"1-layer pre-LN encoder, full fine-tuning (the R2 reference config); val only"
+TKY,D,transformer_lora,0.111106,0.072873,0.137027,0.172904,287.2,7168,4069377,"2-layer pre-LN encoder, LoRA r=8 on the QKV projections (base frozen); val only"
+TKY,D,transformer_full,0.202626,0.128081,0.28081,0.343001,329.0,4069377,4069377,"2-layer pre-LN encoder, full fine-tuning; val only"

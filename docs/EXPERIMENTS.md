@@ -98,7 +98,7 @@ w=1.0 在两城的 R@1 与 MRR 上均最好，故选之；但纯 LR（w=0）在�
 
 ## 6. 失败与放弃的尝试（写报告“局限性”可用）
 
-1. **LightGBM / sklearn 不可用**：环境只用 numpy/pandas/matplotlib（加时区数据包 tzdata），刻意没有引入新的建模依赖。
+1. **LightGBM / sklearn 不可用（V1 阶段）**：V1 阶段环境只用 numpy/pandas/matplotlib（加时区数据包 tzdata），刻意没有引入新的建模依赖；后续序列模型与显著性检验分别引入了 torch 与 scipy，见 `requirements.txt`。
 2. **纯候选扩容**：K=500 只涨约 1.1pt 候选召回，排序成本上升。
 3. **只用最近访问（REC）**：R@1 仅约 0.06，单独使用不够。
 4. **全局热度**：几乎无效，但作为候选兜底仍有用。

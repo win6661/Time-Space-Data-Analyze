@@ -1,0 +1,24 @@
+{
+  "city": "TKY",
+  "config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "use_history": true,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217
+  },
+  "config_hash": "912b75180af2b52c39d6162782d2607ce0a66678c7d4c5d2c88cb2b9e6b4f81b",
+  "code_hash": "373079998e23a7e1",
+  "seed": 20261217,
+  "n_train_instances": 393422,
+  "n_train_used": 289711,
+  "n_dropped_without_positive": 103711,
+  "sampling": "full",
+  "epochs": 4,
+  "wall_sec_fit": 1182.6
+}

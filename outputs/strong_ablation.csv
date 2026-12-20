@@ -1,0 +1,49 @@
+city,route,config,val_mrr,val_recall@1,val_recall@5,val_recall@10,test_mrr,test_recall@1,test_recall@5,test_recall@10,wall_sec,note
+NYC,reference,POP_val,0.0143,0.004,0.0153,0.0233,,,,,,published reference (frozen snapshot)
+NYC,reference,FREQ_val,0.2373,0.1397,0.3408,0.4504,,,,,,published reference (frozen snapshot)
+NYC,reference,REC_val,0.1497,0.0554,0.2485,0.3721,,,,,,published reference (frozen snapshot)
+NYC,reference,TF_val,0.2331,0.1352,0.3374,0.4414,,,,,,published reference (frozen snapshot)
+NYC,reference,LR_val,0.2323,0.1353,0.3397,0.4355,,,,,,published reference (frozen snapshot)
+NYC,reference,V1_val,0.238,0.1473,0.3362,0.4315,,,,,,published reference (frozen snapshot)
+NYC,reference,GRU_val,0.1747,0.1102,0.2373,0.2948,,,,,,published reference (frozen snapshot)
+NYC,reference,SEQ2_val,0.1802,0.1131,0.2484,0.3033,,,,,,published reference (frozen snapshot)
+NYC,reference,TRANSFORMER_val,0.1897,0.1245,0.255,0.3093,,,,,,published reference (frozen snapshot)
+NYC,reference,POP_test,,,,,0.0163,0.0052,0.018,0.0249,,published reference (frozen snapshot)
+NYC,reference,FREQ_test,,,,,0.2478,0.1454,0.3597,0.4668,,published reference (frozen snapshot)
+NYC,reference,REC_test,,,,,0.1591,0.0609,0.2597,0.3886,,published reference (frozen snapshot)
+NYC,reference,TF_test,,,,,0.2431,0.14,0.3563,0.4608,,published reference (frozen snapshot)
+NYC,reference,LR_test,,,,,0.2458,0.1434,0.3626,0.4634,,published reference (frozen snapshot)
+NYC,reference,V1_test,,,,,0.251,0.155,0.3588,0.456,,published reference (frozen snapshot)
+NYC,reference,GRU_test,,,,,0.167,0.1057,0.2244,0.2825,,published reference (frozen snapshot)
+NYC,reference,SEQ2_test,,,,,0.1768,0.1139,0.2377,0.2952,,published reference (frozen snapshot)
+NYC,reference,TRANSFORMER_test,,,,,0.1827,0.1206,0.2431,0.2975,,published reference (frozen snapshot)
+TKY,reference,POP_val,0.0533,0.0231,0.0764,0.1011,,,,,,published reference (frozen snapshot)
+TKY,reference,FREQ_val,0.2497,0.1448,0.3649,0.4729,,,,,,published reference (frozen snapshot)
+TKY,reference,REC_val,0.1521,0.0586,0.2414,0.3635,,,,,,published reference (frozen snapshot)
+TKY,reference,TF_val,0.2442,0.1384,0.361,0.4653,,,,,,published reference (frozen snapshot)
+TKY,reference,LR_val,0.249,0.1409,0.3754,0.4797,,,,,,published reference (frozen snapshot)
+TKY,reference,V1_val,0.2514,0.1491,0.3669,0.4662,,,,,,published reference (frozen snapshot)
+TKY,reference,GRU_val,0.2004,0.1191,0.2869,0.3583,,,,,,published reference (frozen snapshot)
+TKY,reference,SEQ2_val,0.2066,0.123,0.2963,0.3692,,,,,,published reference (frozen snapshot)
+TKY,reference,TRANSFORMER_val,0.2187,0.1398,0.3033,0.3685,,,,,,published reference (frozen snapshot)
+TKY,reference,POP_test,,,,,0.0536,0.022,0.0789,0.1042,,published reference (frozen snapshot)
+TKY,reference,FREQ_test,,,,,0.2493,0.1447,0.3637,0.472,,published reference (frozen snapshot)
+TKY,reference,REC_test,,,,,0.1537,0.0601,0.2432,0.3654,,published reference (frozen snapshot)
+TKY,reference,TF_test,,,,,0.2443,0.1383,0.3604,0.4663,,published reference (frozen snapshot)
+TKY,reference,LR_test,,,,,0.2513,0.1425,0.3785,0.4837,,published reference (frozen snapshot)
+TKY,reference,V1_test,,,,,0.2533,0.1494,0.3704,0.4719,,published reference (frozen snapshot)
+TKY,reference,GRU_test,,,,,0.1903,0.1138,0.2678,0.3393,,published reference (frozen snapshot)
+TKY,reference,SEQ2_test,,,,,0.1988,0.1183,0.2827,0.3542,,published reference (frozen snapshot)
+TKY,reference,TRANSFORMER_test,,,,,0.2108,0.1347,0.2889,0.3525,,published reference (frozen snapshot)
+NYC,A,fusion_rrf_k10_LRNB:0.25;TF:0.25,0.237926,0.147251,0.335583,0.43006,0.251039,0.155172,0.358663,0.455966,10.1,route A: fusion weights selected on val only; test scored once
+TKY,A,fusion_rrf_k10_LRNB:0.25;TRANSFORMER:0.25,0.256297,0.164351,0.360023,0.449883,0.253786,0.161225,0.355221,0.449362,29.2,route A: fusion weights selected on val only; test scored once
+NYC,B,distill_gru,0.175622,0.114909,0.233456,0.286478,0.172742,0.115201,0.225722,0.277393,110.0,route B: listwise soft-label distillation + strictly causal candidate popularity bias; test scored once
+TKY,B,distill_gru,0.18155,0.112069,0.251106,0.311596,0.17799,0.109919,0.244062,0.303282,215.5,route B: listwise soft-label distillation + strictly causal candidate popularity bias; test scored once
+TKY,D,transformer_full_L1,0.202134,0.130401,0.275481,0.334436,,,,,273.9,"1-layer pre-LN encoder, full fine-tuning (the R2 reference config); val only"
+NYC,D,transformer_lora,0.090808,0.055542,0.114007,0.148588,,,,,237.7,"2-layer pre-LN encoder, LoRA r=8 on the QKV projections (base frozen); val only"
+NYC,D,transformer_full,0.184354,0.11749,0.251399,0.309025,,,,,282.9,"2-layer pre-LN encoder, full fine-tuning; val only"
+NYC,D,transformer_full_L1,0.183503,0.119449,0.246735,0.303147,,,,,159.9,"1-layer pre-LN encoder, full fine-tuning (the R2 reference config); val only"
+TKY,D,transformer_lora,0.111106,0.072873,0.137027,0.172904,,,,,287.2,"2-layer pre-LN encoder, LoRA r=8 on the QKV projections (base frozen); val only"
+TKY,D,transformer_full,0.202626,0.128081,0.28081,0.343001,,,,,329.0,"2-layer pre-LN encoder, full fine-tuning; val only"
+TKY,E,hybrid_reranker,0.293978,0.191354,0.412329,0.500381,0.295036,0.191491,0.415072,0.506102,237.7,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)
+NYC,E,hybrid_reranker,0.262974,0.169424,0.368267,0.45441,0.276605,0.175885,0.395124,0.483857,205.4,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)

@@ -1,0 +1,33 @@
+{
+  "city": "TKY",
+  "route": "A",
+  "pool": [
+    "POP",
+    "FREQ",
+    "REC",
+    "TF",
+    "LRNB",
+    "GRU",
+    "SEQ2",
+    "TRANSFORMER"
+  ],
+  "family": "rrf",
+  "k": 10.0,
+  "selection": {
+    "LRNB": 0.25,
+    "TRANSFORMER": 0.25
+  },
+  "selection_split": "val",
+  "val_n": 84064,
+  "val_mrr": 0.256297,
+  "val_recall_at_1": 0.164351,
+  "val_recall_at_5": 0.360023,
+  "val_recall_at_10": 0.449883,
+  "test_n": 82270,
+  "test_mrr": 0.253786,
+  "test_recall_at_1": 0.161225,
+  "test_recall_at_5": 0.355221,
+  "test_recall_at_10": 0.449362,
+  "wall_sec": 29.2,
+  "note": "route A: fusion weights selected on val only; test scored once"
+}

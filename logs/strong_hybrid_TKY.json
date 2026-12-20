@@ -1,0 +1,81 @@
+{
+  "city": "TKY",
+  "route": "E",
+  "config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217,
+    "mlp_hidden": 64,
+    "dropout": 0.1,
+    "weight_decay": 0.0
+  },
+  "val_mrr": 0.2939776959287104,
+  "test_mrr": 0.295036358944139,
+  "history": {
+    "city": "TKY",
+    "route": "E",
+    "loss_curve": [
+      {
+        "epoch": 1,
+        "loss": 3.442988,
+        "batches": 391,
+        "seconds": 52.0
+      },
+      {
+        "epoch": 2,
+        "loss": 3.171891,
+        "batches": 391,
+        "seconds": 50.3
+      },
+      {
+        "epoch": 3,
+        "loss": 3.126469,
+        "batches": 391,
+        "seconds": 47.8
+      },
+      {
+        "epoch": 4,
+        "loss": 3.077445,
+        "batches": 391,
+        "seconds": 51.9
+      }
+    ],
+    "wall_sec_fit": 223.1,
+    "n_train_instances": 393422,
+    "n_train_used": 100000,
+    "sampling": "sampled:100000",
+    "batch_size": 256,
+    "config": {
+      "emb_dim": 64,
+      "hidden_dim": 64,
+      "n_layers": 1,
+      "hist_len": 30,
+      "use_time_gap": false,
+      "batch_size": 256,
+      "lr": 0.001,
+      "epochs": 4,
+      "seed": 20261217,
+      "mlp_hidden": 64,
+      "dropout": 0.1,
+      "weight_decay": 0.0
+    },
+    "feats": [
+      "freq",
+      "rec",
+      "trans",
+      "spatial",
+      "pop",
+      "time",
+      "cat",
+      "share",
+      "top1",
+      "hg"
+    ]
+  }
+}

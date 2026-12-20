@@ -1,0 +1,55 @@
+{
+  "city": "NYC",
+  "method": "TRANSFORMER",
+  "route": "pure sequence (self-attention encoder)",
+  "config": {
+    "emb_dim": 64,
+    "n_layers": 1,
+    "nhead": 4,
+    "ffn_dim": 256,
+    "dropout": 0.1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217
+  },
+  "n_train_instances": 155194,
+  "n_train_used": 102453,
+  "n_dropped_without_positive": 52741,
+  "sampling": "full",
+  "epochs": 4,
+  "wall_sec_fit": 171.5,
+  "loss_curve": [
+    {
+      "epoch": 1,
+      "loss": 5.253186,
+      "batches": 401,
+      "seconds": 42.5
+    },
+    {
+      "epoch": 2,
+      "loss": 4.223988,
+      "batches": 401,
+      "seconds": 43.4
+    },
+    {
+      "epoch": 3,
+      "loss": 3.802456,
+      "batches": 401,
+      "seconds": 38.2
+    },
+    {
+      "epoch": 4,
+      "loss": 3.558615,
+      "batches": 401,
+      "seconds": 37.7
+    }
+  ],
+  "checkpoint": "C:\\Users\\lenovo\\Desktop\\时空数据分析与挖掘\\时空数据分析与挖掘大作业\\outputs\\cache\\seq2\\NYC_transformer.pt",
+  "wall_sec_inference": {
+    "val": 9.7,
+    "test": 9.6
+  }
+}

@@ -1,3 +1,10 @@
 *.sh text eol=lf
 *.gz binary
 *.png binary
+
+# Experimental class-weighting / FGM / candidate-embedding run artifacts are
+# kept in the repository for provenance, but are not part of the course ZIP.
+src/exp_hybrid_robustness.py export-ignore
+docs/EXPERIMENT_ROBUSTNESS.md export-ignore
+outputs/exp_hybrid_* export-ignore
+logs/exp_hybrid_* export-ignore
