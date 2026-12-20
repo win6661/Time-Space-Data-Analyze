@@ -62,3 +62,18 @@
 或日志一起打进 ZIP；它们都可以由 `run_final` 重建。最终提交包用
 `git archive --format=zip -o "C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip" HEAD`
 生成（包内报告、PPT、讲稿均已入库），最后核对总大小不超过 **100 MB**。
+
+## 5. 最终提交包记录（打包后补记）
+
+- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
+- 构建 commit：`02284f3`
+- 字节数：`70,246,791`（66.99 MB）
+- 条目数：`169`
+- SHA256：`5349F18C608C2F79E009CFF2A16B2CD73EFA55B0E3E84A6D81A82C4AE73ABCE4`
+- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
+- 包内容校验：不含 `.git/`、`pdc/`、`outputs/cache/`、`outputs/candidates/*.npz`、
+  `data/raw/`、`logs/*.log`、`*.pt`；并按 `.gitattributes` 排除类别加权/候选
+  embedding 的探索性实验脚本、结果与日志（`src/exp_hybrid_robustness.py`、
+  `docs/EXPERIMENT_ROBUSTNESS.md`、`outputs/exp_hybrid_*`、`logs/exp_hybrid_*`）。
+- 说明：本记录在打包后补写，因此该 ZIP 包内的本文件版本不含本记录；
+  以包外本文件与 `coursework_v1.4.sha256.txt` 为准。
