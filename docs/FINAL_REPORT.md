@@ -473,7 +473,7 @@ K = 300 是候选上限；个别实例因可用候选不足 300 会少于 300，
 | Python | 3.14.10（numpy 2.4.6 / pandas 3.0.6 / matplotlib / scipy / torch 2.14.1+cpu / tzdata） |
 | 硬件 | **无 GPU**，纯 CPU，单机，内存建议 ≥ 16 GB |
 | 单步耗时 | V1 两阶段 LR 训练 NYC 20.4 s / TKY 16.8 s；GRU NYC 64.4 s / TKY 174.2 s；TRANSFORMER NYC 171.5 s / TKY 519.9 s；STRONG 融合 NYC 10.1 s / TKY 29.2 s；HYBRID（base+FGM 两分支）NYC 1288.3 s / TKY 1288.5 s；V2 端到端 NYC 178 s / TKY 169 s |
-| 全链路 | `bash run_final.sh` 实测 **34 分 12 秒**（`logs/run_final_bash_r4_time.log`；该次运行中 step9/step10 因产物已存在而跳过，**全新克隆从零跑通需在此基础上再加约 15 分钟**） |
+| 全链路 | 旧版带跳过的 `bash run_final.sh` 实测 34 分 12 秒；**最终 RRF 版本 clean clone 从零实测 159.2 分钟**（见 §11.3；双 HYBRID 分支训练是主要耗时） |
 | 显著性检验 | Bootstrap 2,000 次重采样 + Wilcoxon 符号秩检验，seed 20261219，alpha 0.05，41 组方法对 / 1,640 行结果 |
 
 > 出处：`outputs/strong_hybrid_grid.csv`、`outputs/strong_ablation.csv`、
@@ -1102,12 +1102,10 @@ step0(引导) → step3(候选集)
 
 **幂等性**：`step9` 的 `ensemble` / `hybrid` 与 `step10` 的 `ablate` 三条训练路线
 由**排名文件是否存在**来守卫，重跑不会覆盖已有正确产物、也不会重训模型；
-已在 commit f2a00b6 的**干净克隆**上完整重跑 `run_final.ps1`：退出码 0，接口校验 PASS，
-138 个单测 OK（2026-12-19 23:50 至 12-20 00:45，约 55 分钟；STRONG/HYBRID/V2 与 train 特征缓存均从零生成，
-LRNB 两阶段权重缓存随仓库复用）。12 个方法的主指标表（4 位小数）逐格一致，
-显著性 p 值与结论一致；精确 rank/CI 仅有极少量浮点/训练顺序差异。
-> 注：FGM 可选训练开关（默认 `fgm_eps=0`）是在该次干净克隆验证之后加入的；
-> 主结果默认路径未变，新增代码通过 138 个单测与接口校验。
+已在 commit ae53117 的**干净克隆**上完整重跑 `run_final.ps1`（最终 base+FGM RRF 版本）：
+退出码 0，接口校验 PASS，138 个单测 OK（2026-12-20 14:14 至 16:53，159.2 分钟；
+两个 HYBRID 分支、STRONG/V2 与 train 特征缓存均从零生成，LRNB 权重缓存随仓库复用）。
+12 个方法的指标表、分桶表、HYBRID 网格与显著性检验（1,640 行）与主工作区**逐值一致**。
 LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并被复用；
 若要连同该组件从零重训，先删除这两个 JSON。
 若数据或代码有变更、需要强制重训，请先删除 `outputs/v1_ranks_*` 与 `outputs/cache/`
@@ -1118,7 +1116,7 @@ LRNB 的两阶段权重缓存 `logs/strong_lrnb_<CITY>.json` 随仓库分发并�
 | 场景 | 耗时 |
 |---|---|
 | `bash run_final.sh`（实测，含 step9/step10 产物已存在而跳过） | **34 分 12 秒**（`logs/run_final_bash_r4_time.log`） |
-| 干净克隆完整重跑（commit f2a00b6，`run_final.ps1`，2026-12-19/20） | **约 55 分钟**（退出码 0，接口校验 PASS；LRNB 权重缓存随仓库复用） |
+| 干净克隆完整重跑（commit ae53117，最终 RRF 版本，`run_final.ps1`，2026-12-20） | **159.2 分钟**（退出码 0，接口 PASS、138 单测 OK；双 HYBRID 分支从零训练） |
 | `RUN_ABLATION=1`（追加候选 sweep + 特征消融 + GRU/SEQ2 消融） | 追加约 25～40 分钟 |
 | 单元测试（138 个用例，当前环境实测） | 约 35–45 秒 |
 

@@ -35,7 +35,7 @@
 
 | 材料 | 状态 | 说明 |
 |---|---|---|
-| 代码 | 已完成 | 已在干净克隆（commit f2a00b6）完整重跑：`run_final.ps1` 退出码 0、接口校验 PASS、138 个单测 OK（约 55 分钟，见报告 §11.3） |
+| 代码 | 已完成 | 已在干净克隆（commit ae53117，最终 RRF 版本）完整重跑：`run_final.ps1` 退出码 0、接口校验 PASS、138 个单测 OK（约 159 分钟，见报告 §11.3） |
 | 运行说明 | 已完成 | `README.md`、`HANDOVER_README.md` |
 | 数据获取与处理 | 已完成 | `docs/DATA_AUDIT.md`、`docs/DATA_DICTIONARY.md` |
 | PPT | 已完成（成员信息待填） | `docs/汇报PPT.pptx`（18 页）+ `docs/汇报PPT_讲稿.md`；讲清问题、数据、方法、结果与分工 |
@@ -62,18 +62,3 @@
 或日志一起打进 ZIP；它们都可以由 `run_final` 重建。最终提交包用
 `git archive --format=zip -o "C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip" HEAD`
 生成（包内报告、PPT、讲稿均已入库），最后核对总大小不超过 **100 MB**。
-
-## 5. 最终提交包记录（打包后补记）
-
-- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
-- 构建 commit：`ae02f09`
-- 字节数：`69,997,854`（66.76 MB）
-- 条目数：`169`
-- SHA256：`CFB19CA362C844552EF1BD8ACD4313CA7EAC2D36DEBD0E540D47D74D58AAA47A`
-- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
-- 包内容校验：不含 `.git/`、`pdc/`、`outputs/cache/`、`outputs/candidates/*.npz`、
-  `data/raw/`、`logs/*.log`、`*.pt`；另按 `.gitattributes` 排除类别加权/候选
-  embedding/FGM 的探索性实验脚本、结果与日志（`src/exp_hybrid_robustness.py`、
-  `docs/EXPERIMENT_ROBUSTNESS.md`、`outputs/exp_hybrid_*`、`logs/exp_hybrid_*`）。
-- 说明：本记录在打包后补写，因此该 ZIP 包内的本文件版本不含本记录；
-  以包外本文件与 `coursework_v1.4.sha256.txt` 为准。
