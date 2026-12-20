@@ -13,11 +13,79 @@
     "seed": 20261217,
     "mlp_hidden": 64,
     "dropout": 0.1,
-    "weight_decay": 0.0
+    "weight_decay": 0.0,
+    "fgm_eps": 0.0
   },
-  "val_mrr": 0.26297420439711505,
-  "test_mrr": 0.2766046743322146,
-  "history": {
+  "fgm_config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217,
+    "mlp_hidden": 64,
+    "dropout": 0.1,
+    "weight_decay": 0.0,
+    "fgm_eps": 0.2
+  },
+  "rrf": {
+    "k": 10.0,
+    "w": 1.0
+  },
+  "val_mrr": 0.27050146009476633,
+  "test_mrr": 0.28553329623471047,
+  "val_metrics": {
+    "n": 32156,
+    "candidate_recall": 0.6726893892275159,
+    "recall_at_1": 0.180339594476925,
+    "recall_at_5": 0.3727764647344197,
+    "recall_at_10": 0.45640004975743254,
+    "mrr": 0.27050146009476633
+  },
+  "val_base": {
+    "n": 32156,
+    "candidate_recall": 0.6726893892275159,
+    "recall_at_1": 0.1694240577186217,
+    "recall_at_5": 0.3682671974126135,
+    "recall_at_10": 0.45440975245677323,
+    "mrr": 0.26297420439711505
+  },
+  "val_fgm": {
+    "n": 32156,
+    "candidate_recall": 0.6726893892275159,
+    "recall_at_1": 0.16936186092797612,
+    "recall_at_5": 0.37094165941037444,
+    "recall_at_10": 0.4560268690135589,
+    "mrr": 0.26319302974381836
+  },
+  "test_metrics": {
+    "n": 31623,
+    "candidate_recall": 0.7029693577459444,
+    "recall_at_1": 0.18777472093096798,
+    "recall_at_5": 0.398823641020776,
+    "recall_at_10": 0.48531132403630267,
+    "mrr": 0.28553329623471047
+  },
+  "test_base": {
+    "n": 31623,
+    "candidate_recall": 0.7029693577459444,
+    "recall_at_1": 0.17588464092590836,
+    "recall_at_5": 0.39512380229579736,
+    "recall_at_10": 0.4838566865888752,
+    "mrr": 0.2766046743322146
+  },
+  "test_fgm": {
+    "n": 31623,
+    "candidate_recall": 0.7029693577459444,
+    "recall_at_1": 0.17746576858615565,
+    "recall_at_5": 0.3961357239983556,
+    "recall_at_10": 0.4842994023337444,
+    "mrr": 0.27842911159152195
+  },
+  "history_base": {
     "city": "NYC",
     "route": "E",
     "loss_curve": [
@@ -25,28 +93,28 @@
         "epoch": 1,
         "loss": 3.256699,
         "batches": 401,
-        "seconds": 52.7
+        "seconds": 119.3
       },
       {
         "epoch": 2,
         "loss": 3.015541,
         "batches": 401,
-        "seconds": 47.6
+        "seconds": 107.7
       },
       {
         "epoch": 3,
         "loss": 2.966179,
         "batches": 401,
-        "seconds": 46.0
+        "seconds": 106.1
       },
       {
         "epoch": 4,
         "loss": 2.912943,
         "batches": 401,
-        "seconds": 46.9
+        "seconds": 113.1
       }
     ],
-    "wall_sec_fit": 201.3,
+    "wall_sec_fit": 466.4,
     "n_train_instances": 155194,
     "n_train_used": 102453,
     "sampling": "full",
@@ -63,7 +131,70 @@
       "seed": 20261217,
       "mlp_hidden": 64,
       "dropout": 0.1,
-      "weight_decay": 0.0
+      "weight_decay": 0.0,
+      "fgm_eps": 0.0
+    },
+    "feats": [
+      "freq",
+      "rec",
+      "trans",
+      "spatial",
+      "pop",
+      "time",
+      "cat",
+      "share",
+      "top1",
+      "hg"
+    ]
+  },
+  "history_fgm": {
+    "city": "NYC",
+    "route": "E",
+    "loss_curve": [
+      {
+        "epoch": 1,
+        "loss": 3.257171,
+        "batches": 401,
+        "seconds": 203.7
+      },
+      {
+        "epoch": 2,
+        "loss": 3.025292,
+        "batches": 401,
+        "seconds": 204.2
+      },
+      {
+        "epoch": 3,
+        "loss": 2.99818,
+        "batches": 401,
+        "seconds": 192.7
+      },
+      {
+        "epoch": 4,
+        "loss": 2.970911,
+        "batches": 401,
+        "seconds": 183.1
+      }
+    ],
+    "wall_sec_fit": 798.9,
+    "n_train_instances": 155194,
+    "n_train_used": 102453,
+    "sampling": "full",
+    "batch_size": 256,
+    "config": {
+      "emb_dim": 64,
+      "hidden_dim": 64,
+      "n_layers": 1,
+      "hist_len": 30,
+      "use_time_gap": false,
+      "batch_size": 256,
+      "lr": 0.001,
+      "epochs": 4,
+      "seed": 20261217,
+      "mlp_hidden": 64,
+      "dropout": 0.1,
+      "weight_decay": 0.0,
+      "fgm_eps": 0.2
     },
     "feats": [
       "freq",

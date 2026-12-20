@@ -51,12 +51,17 @@ class RunFinalWiringTests(unittest.TestCase):
     def test_tky_hybrid_keeps_the_published_subsample(self):
         for name in ("run_final.sh", "run_final.ps1"):
             self.assertIn("hybrid --city TKY --max-train 100000", _read(name), name)
-        # FGM is an optional add-on: it must stay off in the published run,
-        # while the code supports enabling it explicitly for experiments.
+        # Final HYBRID is an RRF of a base and an FGM branch.  The branches
+        # are trained internally, so run_final must not pass a single-model
+        # --fgm-eps switch.
         src = _read(os.path.join("src", "step9_strong.py"))
         self.assertIn("fgm_eps=0.0", src)
+        self.assertIn("HYBRID_FGM_EPS = 0.2", src)
+        self.assertIn("HYBRID_RRF_K = 10.0", src)
         self.assertIn("--fgm-eps", src)
         self.assertIn("register_forward_hook(capture)", src)
+        self.assertIn("hybrid_fgm_{city}.pt", src)
+        self.assertIn("predict_hybrid_rrf_split", src)
         for name in ("run_final.sh", "run_final.ps1"):
             self.assertNotIn("--fgm-eps", _read(name), name)
 

@@ -45,5 +45,5 @@ NYC,D,transformer_full,0.184354,0.11749,0.251399,0.309025,,,,,282.9,"2-layer pre
 NYC,D,transformer_full_L1,0.183503,0.119449,0.246735,0.303147,,,,,159.9,"1-layer pre-LN encoder, full fine-tuning (the R2 reference config); val only"
 TKY,D,transformer_lora,0.111106,0.072873,0.137027,0.172904,,,,,287.2,"2-layer pre-LN encoder, LoRA r=8 on the QKV projections (base frozen); val only"
 TKY,D,transformer_full,0.202626,0.128081,0.28081,0.343001,,,,,329.0,"2-layer pre-LN encoder, full fine-tuning; val only"
-TKY,E,hybrid_reranker,0.293978,0.191354,0.412329,0.500381,0.295036,0.191491,0.415072,0.506102,237.7,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)
-NYC,E,hybrid_reranker,0.262974,0.169424,0.368267,0.45441,0.276605,0.175885,0.395124,0.483857,205.4,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)
+NYC,E,hybrid_reranker,0.270501,0.18034,0.372776,0.4564,0.285533,0.187775,0.398824,0.485311,1288.3,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)
+TKY,E,hybrid_reranker,0.302444,0.203048,0.417325,0.502903,0.303216,0.202467,0.419096,0.50846,1288.5,GRU user vector + strictly causal candidate features -> MLP reranker (cross-encoder)
