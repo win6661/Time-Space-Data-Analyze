@@ -1,6 +1,6 @@
 # 时空数据分析与挖掘 · 期末大作业
 
-**当前版本**：v1.5（2026-12-19；把 V2 / STRONG / HYBRID 三个新方法正式并入统一的方法注册表与三张指标表，重算图与接口校验，把新方法纳入配对显著性检验，并把 `run_final` 接到全链路。详见 [CHANGELOG.md](CHANGELOG.md)）
+**当前版本**：v1.5（2026-12-19；2026-12-20 最终 HYBRID 升级为 `RRF(base, FGM)`，合并 test MRR 0.2983。V2 / STRONG / HYBRID 方法注册表、三张指标表、配对显著性检验与 `run_final` 全链路均已接通。详见 [CHANGELOG.md](CHANGELOG.md)）
 
 **课程要求对照**：[docs/COURSE_REQUIREMENTS.md](docs/COURSE_REQUIREMENTS.md)（课程大作业任务书 + 当前实现对照）
 
@@ -15,8 +15,8 @@
 
 - 全流程数据处理、时间切分、候选集生成、**12 个方法**（4 基线 + LR + V1 + GRU/SEQ2/TRANSFORMER + V2/STRONG/HYBRID）已跑通，**两个城市**均可复现。
 - 候选集（K=300）召回率 **0.7030（NYC）/ 0.7636（TKY）**；查询时刻为历史末项 `query_time`，目标签到时间不进入模型。所有 Recall@k / MRR 的分母均为**全部测试实例**（真值不在候选集中按失败计）。
-- **HYBRID（GRU 用户向量 + 严格因果候选特征 → MLP 重排器）在合并 test 上最强**：R@1 **0.1872** / R@5 **0.4095** / MRR **0.2899**，相对 V1 的 MRR 提升 **+14.8%**，且**配对检验显著**（Δ = +0.0373，95% CI [+0.0359, +0.0387]，Wilcoxon p < 1e−300，Holm 校正后同样显著，两检验一致）。
-- 但**如实说明其局限**：HYBRID 的优势主要来自 **hot（高频）用户**；在 **NYC 的 cold（低频）桶上，V1 vs HYBRID 不显著**（Δ = −0.0023，95% CI [−0.0057, +0.0010]，p(Holm) = 0.597）。详见 [docs/SIGNIFICANCE.md](docs/SIGNIFICANCE.md)。
+- **HYBRID（base + FGM 两个分支的 RRF 集成）在合并 test 上最强**：R@1 **0.1984** / R@5 **0.4135** / MRR **0.2983**，相对 V1 的 MRR 提升 **+18.1%**，且**配对检验显著**（Δ = +0.0457，95% CI [+0.0443, +0.0471]，Wilcoxon p < 1e−300，Holm 校正后同样显著，两检验一致）。
+- **如实说明其边界**：HYBRID 在 cold / warm / hot 三个用户活跃度桶上都显著优于 V1（NYC cold p(Holm)=2.9e−6），但 cold 桶的候选召回仅 0.6182 / 0.6913，冷启动仍是数据层面的硬约束，hot 桶绝对增益仍最大。详见 [docs/SIGNIFICANCE.md](docs/SIGNIFICANCE.md)。
 - **V2（严格因果时间先验）相对 V1 统计显著但幅度可忽略**（Δ MRR = 0.0004，d_z = 0.016）；**V2 与 STRONG 在 test 上无法区分**（CI 含 0）。
 - 依赖 `numpy/pandas/scipy/torch/matplotlib`（外加时区数据包 `tzdata`），单机 CPU 可跑；见 `requirements.txt`。
 
@@ -24,7 +24,7 @@
 
 | 方法 | R@1 | R@5 | MRR | 说明 |
 |---|---|---|---|---|
-| **HYBRID** | **0.1872** | **0.4095** | **0.2899** | GRU 用户向量 + 严格因果候选特征 → MLP 重排器 |
+| **HYBRID** | **0.1984** | **0.4135** | **0.2983** | RRF(base HYBRID, FGM HYBRID)；两分支均为 GRU 用户向量 + 严格因果候选特征 → MLP 重排器 |
 | STRONG | 0.1595 | 0.3562 | 0.2530 | 严格因果多方法 RRF 融合 |
 | V2 | 0.1508 | 0.3677 | 0.2530 | 严格因果时间先验（替代非因果 `tbin`） |
 | V1 | 0.1510 | 0.3672 | 0.2526 | 11 维手工特征 + 两阶段 LR + RRF(LR,TF) |

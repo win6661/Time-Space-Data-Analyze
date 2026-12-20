@@ -2,7 +2,7 @@
 
 来源：[期末大作业任务书](https://gaoyucen.github.io/spatiotemporal-data-course/assignments/final-project/index.html)（东北大学《时空数据分析与挖掘》，2026-12-17 查阅）。
 
-> 当前实现版本：**v1.5**（2026-12-19）。本轮把 **V2 / STRONG / HYBRID** 三个新方法
+> 当前实现版本：**v1.5**（2026-12-19；2026-12-20 最终 HYBRID 升级为 RRF(base,FGM)）。本轮把 **V2 / STRONG / HYBRID** 三个新方法
 > 并入统一的方法注册表与三张指标表，重算图与接口校验，把新方法纳入配对显著性检验，
 > 并把 `run_final` 接到全链路。
 

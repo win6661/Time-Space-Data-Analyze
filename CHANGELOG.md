@@ -2,6 +2,18 @@
 
 记录每个版本"改了什么、为什么改、影响了哪些文件与数字"。由**交付方**维护；接收方只读。
 
+## v1.5 追加 — 2026-12-20 · 最终 HYBRID 升级为 RRF(base, FGM)
+
+- `src/step9_strong.py` 的 HYBRID 训练改为两个同结构分支：`base` 与
+  `FGM ε=0.2`；分别保存 `hybrid_<CITY>.pt` / `hybrid_fgm_<CITY>.pt`，
+  在候选级做 RRF（k=10、等权）。`export-hybrid` 同样导出融合后的 Top-10。
+- 最终合并 test：R@1 **0.1984**、R@5 **0.4135**、R@10 **0.5020**、
+  MRR **0.2983**；相对 V1 的 MRR +18.1%。主表、显著性、分桶图、报告、
+  PPT 与讲稿同步更新；用户活跃度三桶和 venue 冷热桶相对 V1 均显著。
+- TKY 仍使用发布配置的 100k 训练实例；FGM 分支与 base 分支使用同一预算。
+- 类别加权、候选 embedding、TKY 全量训练的探索性代码与结果仍只保留在
+  git 仓库，不进入最终 ZIP。
+
 ## v1.5 追加 — 2026-12-20 · 可选 FGM 与附加实验
 
 - `src/step9_strong.py` 的 HYBRID 训练增加可选 FGM 对抗训练（GRU 历史 token

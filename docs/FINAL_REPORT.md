@@ -2,7 +2,7 @@
 
 **课题**：基于时空签到数据的下一地点推荐（Next-POI Recommendation）
 **数据集**：Foursquare 全球签到数据集 TSMC2014（纽约 NYC / 东京 TKY）
-**版本**：v1.5（2026-12-19；2026-12-20 追加附录 B）
+**版本**：v1.5（2026-12-19；2026-12-20 最终 HYBRID 升级为 base+FGM 的 RRF）
 **报告撰写**：成员 4（评测、显著性检验与报告线）
 
 > **数字口径声明**：本报告的指标与实验结果数值均取自工作区 `outputs/`（或本地 `logs/`）下由脚本实际运行产生的文件，
@@ -200,7 +200,7 @@ test : timestamp >= t_val_end
 | `TRANSFORMER` | 序列建模 | 成员 2 | 1 层自注意力编码器，同一 listwise 目标 |
 | `V2` | 时间先验 | 成员 3 | 严格因果时间先验 + 5 个新时间特征 |
 | `STRONG` | 融合 | 性能轨道 | 严格因果多方法 RRF 融合 |
-| **`HYBRID`** | **跨模态重排** | 成员 2+3 | **GRU 用户向量 + 严格因果候选特征 → MLP 交叉编码器重排器** |
+| **`HYBRID`** | **跨模态重排** | 成员 2+3 | **base + FGM 两个分支的 RRF；每分支为 GRU 用户向量 + 严格因果候选特征 → MLP 交叉编码器重排器** |
 
 ### 3.1 基线（成员 1）
 
@@ -379,7 +379,9 @@ $$s(c) = \frac{1}{10+\operatorname{rank}_{base}(c)}
        + \frac{1}{10+\operatorname{rank}_{FGM}(c)}$$
 
 RRF 的 k=10 与等权在 val 上选择，随后 test 只评估一次。FGM 是训练正则，
-两个分支使用相同的候选集、特征和训练预算；FGM 的单独消融与融合消融见附录 B。
+两个分支使用相同的候选集、特征和训练预算；FGM 的梯度扰动思想见
+Goodfellow et al. (2015)、embedding 级实现见 Miyato et al. (2018)；
+单独消融与融合消融见附录 B。
 
 **为什么能超过 V1**（两条互补的短板）：
 
@@ -828,8 +830,9 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 
 ### 7.2 方法层面的局限
 
-1. **HYBRID 的优势集中在活跃用户**：NYC 的 cold / warm 桶上 V1 vs HYBRID **不显著**，
-   TKY 的 cold 桶显著但效应量较小（d_z≈0.08）。**NYC 冷启动场景下本方法尚未证明有效。**
+1. **冷启动仍受候选覆盖限制**：RRF/FGM 后三个活跃度桶相对 V1 都显著，
+   但 cold 桶候选召回仅 0.6182 / 0.6913，其绝对 MRR 明显低于 hot 桶；
+   "桶内显著"不等于"冷启动已解决"。
 2. **纯序列模型未超越特征工程方法**（差距显著）。可能原因：候选级频次/空间/类别信号
    本身就比序列信息更有预测力；学习式地点嵌入对冷门地点不友好（结构性问题，见
    `docs/SEQUENCE_MODEL.md` §9.2）。
@@ -844,9 +847,9 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 ### 7.3 未来工作（按预期收益排序）
 
 1. **提高候选召回**（天花板 0.7468）：引入**时间感知的空间热点**（常去区域而非最后一次签到点）、
-   序列感知的召回、以及学习式召回器；这是唯一能突破 25.1% 上限占用的方向。
+   序列感知的召回、以及学习式召回器；这是唯一能突破 26.6% 上限占用的方向。
 2. **更强的重排器**：把 HYBRID 的 cross-encoder 升级为**多头注意力 / 双塔 + 交叉**结构，
-   并引入**候选间的相对位置信息**（listwise 建模）；HYBRID 已证明"序列 + 特征"的组合有 14.8% 的空间。
+   并引入**候选间的相对位置信息**（listwise 建模）；HYBRID 已证明"序列 + 特征"的组合有 18.1% 的空间。
 3. **预训练 / 更大 embedding 的序列模型**：用大规模 POI 语料预训练地点嵌入，
    再微调 —— 有望缓解冷门地点的结构性劣势。
 4. **面向冷启动的选择准则**：冷门实例只占 val 的 18%（NYC）/ 8.7%（TKY），
@@ -890,7 +893,7 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 | 冷门兜底融合 SEQ2 + 冷热分解诊断 | `src/step8_seq2.py`、`outputs/seq2_ablation.csv`、`outputs/cold_venue_breakdown_with_fallback.csv` |
 | 1 层自注意力编码器 TRANSFORMER | `src/step8_seq2.py`（`fit-transformer` / `apply-transformer`） |
 | 逐实例配对比较 | `outputs/gru_paired_comparison.csv`、`outputs/seq2_paired_comparison.csv` |
-| **HYBRID（GRU 用户向量 + 严格因果候选特征 → MLP 重排器）** | `src/step9_strong.py`（`hybrid`）、`outputs/strong_hybrid_grid.csv`、`docs/STRONG_MODEL.md` §6 |
+| **HYBRID（base + FGM 的 RRF 集成）** | `src/step9_strong.py`（`hybrid`）、`outputs/strong_hybrid_grid.csv`、`docs/STRONG_MODEL.md` §6 |
 
 ### 成员 3（时间先验与因果性线）—— 【待填写：姓名/学号】
 
@@ -923,7 +926,7 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 | 方法 | 产出 | 对应文件 |
 |---|---|---|
 | STRONG（严格因果多方法 RRF 融合） | 融合权重网格与穷举验证 | `src/step9_strong.py`（`ensemble` / `deep-ensemble`）、`outputs/strong_ensemble_grid.csv`、`outputs/strong_ablation.csv` |
-| HYBRID（序列 × 特征交叉编码器） | 本作业最强方法 | `src/step9_strong.py`（`hybrid`）、`outputs/strong_hybrid_grid.csv` |
+| HYBRID（base + FGM 的序列 × 特征 RRF 集成） | 本作业最强方法 | `src/step9_strong.py`（`hybrid`）、`outputs/strong_hybrid_grid.csv` |
 | 蒸馏（DISTILL，未注册为交付方法） | 负面结论记录 | `src/step9_strong.py`（`distill`）、`outputs/strong_ablation.csv` route = B |
 | LoRA 对照（未注册为交付方法） | 负面结论记录 | `src/step9_strong.py`（`transformer --variants lora,full`）、`outputs/strong_transformer_grid.csv` |
 
@@ -989,6 +992,13 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 20. Paszke, A., et al. (2019). *PyTorch: An Imperative Style, High-Performance Deep Learning Library.*
     NeurIPS.
 
+**对抗训练**
+
+21. Goodfellow, I. J., Shlens, J., & Szegedy, C. (2015). *Explaining and Harnessing
+    Adversarial Examples.* ICLR. —— FGM 的梯度扰动思想。
+22. Miyato, T., Dai, A. M., & Goodfellow, I. (2018). *Adversarial Training Methods
+    for Semi-Supervised Text Classification.* ICLR. —— embedding 级 FGM 对抗训练。
+
 > **代码来源声明**：本项目**全部代码为自行实现**，未直接复制第三方实现；
 > 上述文献提供的是方法思想与数学形式的出处。
 > 仓库内的方法实现分别位于 `src/step4_methods.py`（V1）、`src/step7_gru.py`（GRU）、
@@ -1031,7 +1041,7 @@ NYC venue_cold 的 MRR 从旧版 0.1013 抬到 0.1063（V1 0.0733）。
 ### 10.3 声明
 
 - AI **未**被用来替代对本领域文献的理解、对结果的解读与最终判断；
-  所有的取舍（例如"不交付非负流行度兜底变体"、"如实写 NYC cold 桶不显著"）
+  所有的取舍（例如"不交付非负流行度兜底变体"、"如实写冷启动仍受候选覆盖限制"）
   都是小组讨论后由成员决定的；
 - AI **未**被用来生成或修改任何指标数值 —— 所有指标均由脚本实际计算并落盘；
 - 本报告中的**负面结论**（序列模型无增益、LoRA 不适用、蒸馏无增益、融合 ≈ V1、

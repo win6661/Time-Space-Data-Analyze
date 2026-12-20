@@ -1,12 +1,12 @@
 # 附加实验：类别加权、FGM 对抗训练与候选 embedding
 
-> 探索性实验，**未并入最终 12 方法主结果**；实验脚本、val/test 结果与
-> checkpoint 均与主包隔离。最终提交包仍为 coursework_v1.4.zip（SHA256 以
-> `提交物/coursework_v1.4.sha256.txt` 为准）。
+> 本文件记录从 base HYBRID 出发的探索实验。**最终 `RRF(base, FGM)` 已并入
+> 主结果**（报告 §3.6、`outputs/strong_hybrid_grid.csv`）；类别加权、TKY
+> 全量训练、候选 embedding 等仍未并入主结果。实验脚本、逐次结果与 checkpoint
+> 保留在 git 仓库，但通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
 >
-> 后续处理：FGM 已作为可选训练开关加入 `src/step9_strong.py`（默认 `fgm_eps=0`，
-> 主结果不变）；本文件与类别加权/候选 embedding 的实验脚本和产物按小组要求
-> 只保留在 git 仓库，通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
+> 最终版 HYBRID 的训练代码在 `src/step9_strong.py`；本文件中的 FGM 单分支
+> 与 RRF 融合数字是受控消融，类别加权/候选 embedding 是未采用的尝试。
 
 ## 1. 实验设置
 
