@@ -1,0 +1,64 @@
+{
+  "city": "NYC",
+  "route": "E-exp",
+  "name": "base",
+  "alpha": 0.0,
+  "fgm_eps": 0.0,
+  "loss_curve": [
+    {
+      "epoch": 1,
+      "loss": 3.256699,
+      "batches": 401,
+      "seconds": 115.2
+    },
+    {
+      "epoch": 2,
+      "loss": 3.015541,
+      "batches": 401,
+      "seconds": 127.9
+    },
+    {
+      "epoch": 3,
+      "loss": 2.966179,
+      "batches": 401,
+      "seconds": 129.6
+    },
+    {
+      "epoch": 4,
+      "loss": 2.912943,
+      "batches": 401,
+      "seconds": 134.3
+    }
+  ],
+  "wall_sec_fit": 525.8,
+  "n_train_instances": 155194,
+  "n_train_used": 102453,
+  "sampling": "full",
+  "batch_size": 256,
+  "config": {
+    "emb_dim": 64,
+    "hidden_dim": 64,
+    "n_layers": 1,
+    "hist_len": 30,
+    "use_time_gap": false,
+    "batch_size": 256,
+    "lr": 0.001,
+    "epochs": 4,
+    "seed": 20261217,
+    "mlp_hidden": 64,
+    "dropout": 0.1,
+    "weight_decay": 0.0
+  },
+  "feats": [
+    "freq",
+    "rec",
+    "trans",
+    "spatial",
+    "pop",
+    "time",
+    "cat",
+    "share",
+    "top1",
+    "hg"
+  ]
+}
