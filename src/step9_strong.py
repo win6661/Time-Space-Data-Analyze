@@ -1910,6 +1910,10 @@ HYBRID_CFG = dict(emb_dim=64, hidden_dim=64, n_layers=1, hist_len=30,
                   use_time_gap=False, batch_size=256, lr=1e-3, epochs=4,
                   seed=20261217, mlp_hidden=64, dropout=0.1,
                   weight_decay=0.0, fgm_eps=0.0)
+#: final HYBRID is an RRF of the base and FGM branches
+HYBRID_FGM_EPS = 0.2
+HYBRID_RRF_K = 10.0
+HYBRID_RRF_W = 1.0
 
 
 def train_hybrid(city: str, cfg: dict, max_train: int | None = None,
@@ -2024,13 +2028,15 @@ def train_hybrid(city: str, cfg: dict, max_train: int | None = None,
     return model, history
 
 
-def score_hybrid_split(city: str, split: str, model, cfg: dict) -> np.ndarray:
+def hybrid_score_matrix(city: str, split: str, model, cfg: dict) -> tuple:
+    """Full candidate scores of one HYBRID branch (padded slots are -inf)."""
     store = FeatStore(city, split)
     data = S7.load_city_split(city, split, cfg["hist_len"])
     pack = S7.load_candidates(city, split)
     true_pos = S7.compute_true_pos(pack)
+    mask = candidates(city, split)["mask"]
     n = store.n
-    ranks = np.zeros(n, dtype=np.int64)
+    scores = np.full((n, K_MAX), -np.inf, np.float32)
     model.eval()
     mu = model.feat_mu.numpy()
     sd = model.feat_sd.numpy()
@@ -2045,9 +2051,24 @@ def score_hybrid_split(city: str, split: str, model, cfg: dict) -> np.ndarray:
             fx = hybrid_features(store, idx)
             fx = torch.from_numpy(((fx - mu) / sd).astype(np.float32))
             sc = model.score(h, torch.from_numpy(cm), fx).numpy()
-            sc[~m] = -1e9
-            ranks[idx] = S7.ranks_from_scores(sc, true_pos[idx])
-    return ranks
+            sc[~m] = -np.inf
+            scores[idx] = sc
+    return scores, pack, true_pos, mask
+
+
+def score_hybrid_split(city: str, split: str, model, cfg: dict) -> np.ndarray:
+    scores, _, true_pos, _ = hybrid_score_matrix(city, split, model, cfg)
+    return S7.ranks_from_scores(scores, true_pos)
+
+
+def rrf_hybrid_scores(scores_base: np.ndarray, scores_fgm: np.ndarray,
+                      mask: np.ndarray) -> np.ndarray:
+    """Final HYBRID RRF scores: base branch + FGM branch, k=10, equal weight."""
+    r_base = dense_rank_matrix(scores_base, mask)
+    r_fgm = dense_rank_matrix(scores_fgm, mask)
+    fused = (1.0 / (HYBRID_RRF_K + r_base)
+             + HYBRID_RRF_W / (HYBRID_RRF_K + r_fgm))
+    return np.where(mask, fused, -np.inf).astype(np.float32)
 
 
 def predict_hybrid_split(city: str, split: str, model, cfg: dict,
@@ -2083,6 +2104,24 @@ def predict_hybrid_split(city: str, split: str, model, cfg: dict,
     return ranks, top
 
 
+def predict_hybrid_rrf_split(city: str, split: str, model_base,
+                             cfg_base: dict, model_fgm, cfg_fgm: dict,
+                             topk: int = 10
+                             ) -> tuple[np.ndarray, list[list[int]]]:
+    """Final HYBRID: RRF of the base and FGM branches, with Top-10 lists."""
+    s_base, pack, true_pos, mask = hybrid_score_matrix(
+        city, split, model_base, cfg_base)
+    s_fgm, _, _, _ = hybrid_score_matrix(city, split, model_fgm, cfg_fgm)
+    fused = rrf_hybrid_scores(s_base, s_fgm, mask)
+    ranks = S7.ranks_from_scores(fused, true_pos)
+    top: list[list[int]] = []
+    for t in range(len(true_pos)):
+        valid = np.flatnonzero(mask[t])
+        order = valid[np.argsort(-fused[t, valid], kind="stable")][:topk]
+        top.append([int(pack["cand"][pack["ptr"][t] + o]) for o in order])
+    return ranks, top
+
+
 def cmd_export_hybrid(args) -> int:
     """Write Top-10 predictions for the final HYBRID model (val/test)."""
     ensure_dirs()
@@ -2091,19 +2130,28 @@ def cmd_export_hybrid(args) -> int:
     for split in splits:
         rows = []
         for city in cities:
-            ck = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
-            if not os.path.exists(ck):
-                raise SystemExit(f"missing HYBRID checkpoint: {ck}")
-            blob = torch.load(ck, weights_only=False)
-            cfg = blob["config"]
-            model = HybridReranker(
-                S7.venue_table(city)["n"], cfg["emb_dim"], cfg["hidden_dim"],
-                cfg["n_layers"], cfg["use_time_gap"], len(HYBRID_COLS),
-                cfg.get("mlp_hidden", 64), cfg.get("dropout", 0.1))
-            model.load_state_dict(blob["state_dict"])
-            model.eval()
+            ck_base = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
+            ck_fgm = os.path.join(STRONG_DIR, f"hybrid_fgm_{city}.pt")
+            for ck in (ck_base, ck_fgm):
+                if not os.path.exists(ck):
+                    raise SystemExit(f"missing HYBRID checkpoint: {ck}")
+            blob_base = torch.load(ck_base, weights_only=False)
+            blob_fgm = torch.load(ck_fgm, weights_only=False)
+            cfg_base = blob_base["config"]
+            cfg_fgm = blob_fgm["config"]
+            models = []
+            for blob in (blob_base, blob_fgm):
+                cfg = blob["config"]
+                model = HybridReranker(
+                    S7.venue_table(city)["n"], cfg["emb_dim"], cfg["hidden_dim"],
+                    cfg["n_layers"], cfg["use_time_gap"], len(HYBRID_COLS),
+                    cfg.get("mlp_hidden", 64), cfg.get("dropout", 0.1))
+                model.load_state_dict(blob["state_dict"])
+                model.eval()
+                models.append(model)
             build_features(city, split)
-            ranks, top = predict_hybrid_split(city, split, model, cfg)
+            ranks, top = predict_hybrid_rrf_split(
+                city, split, models[0], cfg_base, models[1], cfg_fgm)
             meta = instance_meta(city, split)
             ids = S7.venue_table(city)["ids"]
             pred = pd.DataFrame(dict(
@@ -2145,24 +2193,51 @@ def cmd_hybrid(args) -> int:
             if key not in cfg:
                 raise SystemExit(f"unknown config key: {key}")
             cfg[key] = type(cfg[key])(value)
-        if getattr(args, "fgm_eps", None) is not None:
-            cfg["fgm_eps"] = float(args.fgm_eps)
         if args.epochs is not None:
             cfg["epochs"] = int(args.epochs)
+        cfg["fgm_eps"] = 0.0
+        cfg_fgm = dict(cfg)
+        cfg_fgm["fgm_eps"] = (float(args.fgm_eps)
+                              if getattr(args, "fgm_eps", None) is not None
+                              else HYBRID_FGM_EPS)
         t0 = time.time()
         for split in ("train", "val", "test"):
             build_features(city, split)
-        model, hist = train_hybrid(city, cfg, args.max_train)
-        ck = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
-        torch.save(dict(state_dict=model.state_dict(), config=cfg, city=city,
-                        history=hist), ck)
-        ranks_val = score_hybrid_split(city, "val", model, cfg)
+        model_b, hist_b = train_hybrid(city, cfg, args.max_train)
+        model_f, hist_f = train_hybrid(city, cfg_fgm, args.max_train)
+        ck_b = os.path.join(STRONG_DIR, f"hybrid_{city}.pt")
+        ck_f = os.path.join(STRONG_DIR, f"hybrid_fgm_{city}.pt")
+        torch.save(dict(state_dict=model_b.state_dict(), config=cfg, city=city,
+                        history=hist_b, branch="base"), ck_b)
+        torch.save(dict(state_dict=model_f.state_dict(), config=cfg_fgm,
+                        city=city, history=hist_f, branch="fgm"), ck_f)
+
+        scores_val_b, pack_val, true_val, mask_val = hybrid_score_matrix(
+            city, "val", model_b, cfg)
+        scores_val_f, _, _, _ = hybrid_score_matrix(
+            city, "val", model_f, cfg_fgm)
+        ranks_val_b = S7.ranks_from_scores(scores_val_b, true_val)
+        ranks_val_f = S7.ranks_from_scores(scores_val_f, true_val)
+        ranks_val = S7.ranks_from_scores(
+            rrf_hybrid_scores(scores_val_b, scores_val_f, mask_val), true_val)
         met_val = metrics_exact(ranks_val)
+        met_val_b = metrics_exact(ranks_val_b)
+        met_val_f = metrics_exact(ranks_val_f)
         wall_val = round(time.time() - t0, 1)
         log(f"[{city}] HYBRID val MRR {met_val['mrr']:.4f} "
             f"R@1 {met_val['recall_at_1']:.4f} R@5 {met_val['recall_at_5']:.4f}")
-        ranks_test = score_hybrid_split(city, "test", model, cfg)
+
+        scores_test_b, pack_test, true_test, mask_test = hybrid_score_matrix(
+            city, "test", model_b, cfg)
+        scores_test_f, _, _, _ = hybrid_score_matrix(
+            city, "test", model_f, cfg_fgm)
+        ranks_test_b = S7.ranks_from_scores(scores_test_b, true_test)
+        ranks_test_f = S7.ranks_from_scores(scores_test_f, true_test)
+        ranks_test = S7.ranks_from_scores(
+            rrf_hybrid_scores(scores_test_b, scores_test_f, mask_test), true_test)
         met_test = metrics_exact(ranks_test)
+        met_test_b = metrics_exact(ranks_test_b)
+        met_test_f = metrics_exact(ranks_test_f)
         log(f"[{city}] HYBRID test MRR {met_test['mrr']:.4f} "
             f"R@1 {met_test['recall_at_1']:.4f} R@5 {met_test['recall_at_5']:.4f}")
         save_side_ranks(city, "val", "HYBRID", ranks_val)
@@ -2179,14 +2254,21 @@ def cmd_hybrid(args) -> int:
                          test_recall_at_5=round(met_test["recall_at_5"], 6),
                          test_recall_at_10=round(met_test["recall_at_10"], 6),
                          wall_sec=wall_val,
-                         note="GRU user vector + strictly causal candidate "
-                              "features -> MLP reranker"
-                              + (f"; FGM eps={cfg['fgm_eps']}"
-                                 if cfg.get("fgm_eps", 0.0) > 0 else "")))
+                         note="RRF(base HYBRID, FGM HYBRID "
+                              f"eps={cfg_fgm['fgm_eps']}, k={HYBRID_RRF_K:g}, "
+                              f"w={HYBRID_RRF_W:g}); each branch is GRU user "
+                              "vector + strictly causal candidate features "
+                              "-> MLP reranker"))
         pd.DataFrame(rows).to_csv(path, index=False)
         save_json(dict(city=city, route="E", config=cfg,
+                       fgm_config=cfg_fgm, rrf=dict(k=HYBRID_RRF_K,
+                                                   w=HYBRID_RRF_W),
                        val_mrr=met_val["mrr"], test_mrr=met_test["mrr"],
-                       history=hist), f"strong_hybrid_{city}.json")
+                       val_metrics=met_val, val_base=met_val_b,
+                       val_fgm=met_val_f, test_metrics=met_test,
+                       test_base=met_test_b, test_fgm=met_test_f,
+                       history_base=hist_b, history_fgm=hist_f),
+                   f"strong_hybrid_{city}.json")
     log(f"saved {path}")
     return 0
 

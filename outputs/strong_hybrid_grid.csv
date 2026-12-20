@@ -1,3 +1,3 @@
 city,route,config,val_mrr,val_recall_at_1,val_recall_at_5,val_recall_at_10,test_mrr,test_recall_at_1,test_recall_at_5,test_recall_at_10,wall_sec,note
-TKY,E,hybrid_reranker,0.293978,0.191354,0.412329,0.500381,0.295036,0.191491,0.415072,0.506102,237.7,GRU user vector + strictly causal candidate features -> MLP reranker
-NYC,E,hybrid_reranker,0.262974,0.169424,0.368267,0.45441,0.276605,0.175885,0.395124,0.483857,205.4,GRU user vector + strictly causal candidate features -> MLP reranker
+NYC,E,hybrid_reranker,0.270501,0.18034,0.372776,0.4564,0.285533,0.187775,0.398824,0.485311,1288.3,"RRF(base HYBRID, FGM HYBRID eps=0.2, k=10, w=1); each branch is GRU user vector + strictly causal candidate features -> MLP reranker"
+TKY,E,hybrid_reranker,0.302444,0.203048,0.417325,0.502903,0.303216,0.202467,0.419096,0.50846,1288.5,"RRF(base HYBRID, FGM HYBRID eps=0.2, k=10, w=1); each branch is GRU user vector + strictly causal candidate features -> MLP reranker"

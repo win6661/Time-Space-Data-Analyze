@@ -474,23 +474,23 @@
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.1759,
-        "recomputed": 0.1759,
+        "table": 0.1878,
+        "recomputed": 0.1878,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.3951,
-        "recomputed": 0.3951,
+        "table": 0.3988,
+        "recomputed": 0.3988,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.4839,
-        "recomputed": 0.4839,
+        "table": 0.4853,
+        "recomputed": 0.4853,
         "ok": true
       },
       "mrr": {
-        "table": 0.2766,
-        "recomputed": 0.2766,
+        "table": 0.2855,
+        "recomputed": 0.2855,
         "ok": true
       }
     },
@@ -858,23 +858,23 @@
         "ok": true
       },
       "recall_at_1": {
-        "table": 0.1915,
-        "recomputed": 0.1915,
+        "table": 0.2025,
+        "recomputed": 0.2025,
         "ok": true
       },
       "recall_at_5": {
-        "table": 0.4151,
-        "recomputed": 0.4151,
+        "table": 0.4191,
+        "recomputed": 0.4191,
         "ok": true
       },
       "recall_at_10": {
-        "table": 0.5061,
-        "recomputed": 0.5061,
+        "table": 0.5085,
+        "recomputed": 0.5085,
         "ok": true
       },
       "mrr": {
-        "table": 0.295,
-        "recomputed": 0.295,
+        "table": 0.3032,
+        "recomputed": 0.3032,
         "ok": true
       }
     }

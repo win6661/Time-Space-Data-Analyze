@@ -1,6 +1,6 @@
 # 交接说明（成员 1 → 成员 2/3/4）
 
-> 本文件写给**后面接手的人**。当前版本 **v1.5（2026-12-19）**：在 v1.3（修过一轮
+> 本文件写给**后面接手的人**。当前版本 **v1.5（2026-12-19；2026-12-20 最终 HYBRID 升级为 RRF(base,FGM)）**：在 v1.3（修过一轮
 > 代码审计问题、把预测时间锚改为 `query_time`）的基础上，
 > **把 V2 / STRONG / HYBRID 三个新方法并入统一的方法注册表与三张指标表，
 > 把新方法纳入配对显著性检验，并把 `run_final` 接到全链路**。
@@ -188,14 +188,14 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 - [x] 图 fig3 / fig4（含新方法；v1.5 重算）
 - [x] 接口与指标校验（`tools/check_interface.py` → `interface check: PASS`）
 - [x] 配对显著性检验（41 组方法对、1640 行；见 `docs/SIGNIFICANCE.md`）
-- [x] 干净克隆完整重跑（commit f2a00b6；STRONG/HYBRID/V2 与 train 特征缓存从零生成）+
+- [x] 干净克隆完整重跑（commit ae53117；最终 base+FGM RRF 双分支从零生成）+
       接口/指标自动校验 + 单测（`run_final.ps1` 退出码 0，接口 PASS，138 个用例 OK）
 - [x] **单元测试整体可跑**：`python -m unittest discover -s tests` 不带任何环境变量、
       退出码 0、全绿（138 个用例）
 - [x] 成员 4：最终报告 + PPT（`docs/FINAL_REPORT.md`、`docs/汇报PPT.pptx`、
       `docs/汇报PPT_讲稿.md`；成员姓名/学号待填写）
 
-> 干净克隆验证于 2026-12-20 凌晨完成（12-19 23:50 开始，耗时约 55 分钟）；验证时 LRNB 权重缓存随仓库复用。
+> 干净克隆验证于 2026-12-20 14:14–16:53 完成（约 159.2 分钟）；验证时 LRNB 权重缓存随仓库复用。
 > 如需在当前工作区强制重训，删除 `outputs/v1_ranks_*` 与 `outputs/cache/` 后再跑 `run_final`。
 
 ### 8.1 v1.5 的关键改动（接手前必读）
@@ -226,9 +226,9 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 ## 9. 最终提交包
 
 - 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
-- 构建 commit：`ae02f09`
-- 字节数：`69,997,854`（66.76 MB）
+- 构建 commit：`02284f3`
+- 字节数：`70,246,791`（66.99 MB）
 - 条目数：`169`
-- SHA256：`CFB19CA362C844552EF1BD8ACD4313CA7EAC2D36DEBD0E540D47D74D58AAA47A`
+- SHA256：`5349F18C608C2F79E009CFF2A16B2CD73EFA55B0E3E84A6D81A82C4AE73ABCE4`
 - 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
 - 本记录在打包后补写；包内本文件为打包时版本。

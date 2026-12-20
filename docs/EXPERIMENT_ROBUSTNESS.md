@@ -1,12 +1,12 @@
 # 附加实验：类别加权、FGM 对抗训练与候选 embedding
 
-> 探索性实验，**未并入最终 12 方法主结果**；实验脚本、val/test 结果与
-> checkpoint 均与主包隔离。最终提交包仍为 coursework_v1.4.zip（SHA256 以
-> `提交物/coursework_v1.4.sha256.txt` 为准）。
+> 本文件记录从 base HYBRID 出发的探索实验。**最终 `RRF(base, FGM)` 已并入
+> 主结果**（报告 §3.6、`outputs/strong_hybrid_grid.csv`）；类别加权、TKY
+> 全量训练、候选 embedding 等仍未并入主结果。实验脚本、逐次结果与 checkpoint
+> 保留在 git 仓库，但通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
 >
-> 后续处理：FGM 已作为可选训练开关加入 `src/step9_strong.py`（默认 `fgm_eps=0`，
-> 主结果不变）；本文件与类别加权/候选 embedding 的实验脚本和产物按小组要求
-> 只保留在 git 仓库，通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
+> 最终版 HYBRID 的训练代码在 `src/step9_strong.py`；本文件中的 FGM 单分支
+> 与 RRF 融合数字是受控消融，类别加权/候选 embedding 是未采用的尝试。
 
 ## 1. 实验设置
 
@@ -88,9 +88,43 @@ python src/exp_hybrid_robustness.py --city NYC --names base,cw05,fgm02,cw05_fgm0
 python src/exp_hybrid_robustness.py --city TKY --names base,cw05,fgm02,cw05_fgm02
 python src/exp_hybrid_robustness.py --city NYC --names candemb
 python src/exp_hybrid_robustness.py --city TKY --names candemb
+python src/exp_hybrid_robustness.py --city TKY --names full --max-train 1000000
 ```
 
 结果：`outputs/exp_hybrid_robustness_{CITY}.csv`、
 `outputs/exp_hybrid_robustness_summary.csv`、
 `outputs/exp_hybrid_test_fgm02_summary.csv`；
 checkpoint 在 `outputs/cache/exp/`，日志在 `logs/exp_hybrid_*`。
+
+## 6. 追加：TKY 全量训练与 base+FGM RRF 集成
+
+### 6.1 TKY 全量训练
+
+TKY 当前发布配置只采样 100,000 个训练实例；用全部 289,711 个实例
+（`max_train=1000000`，实际不采样）训练同一 HYBRID：
+
+| 配置 | val MRR | val R@1 | val R@5 | val R@10 | 训练时间 |
+|---|---:|---:|---:|---:|---:|
+| base 100k | 0.293978 | 0.191354 | 0.412329 | 0.500381 | 553.5 s |
+| full 289,711 | **0.298804** | **0.197778** | **0.415291** | **0.504045** | 1238.2 s |
+
+全量训练把 TKY val MRR 提高约 1.64%、R@1 提高约 3.36%，代价是约 2.2 倍训练时间。
+
+### 6.2 base HYBRID + FGM HYBRID 的 RRF 集成
+
+将 base HYBRID 与 FGM ε=0.2 版本各出一份候选排序，用 RRF（k=10、等权）
+融合。这个融合在 val 上选择，随后在 test 上只评估一次：
+
+| 指标 | base HYBRID | base+FGM RRF | 变化 |
+|---|---:|---:|---:|
+| 合并 val MRR | 0.285400 | **0.293606** | +2.87% 相对 |
+| 合并 val R@1 | 0.185287 | **0.196765** | +6.20% 相对 |
+| 合并 test MRR | 0.289919 | **0.298306** | +2.89% 相对 |
+| 合并 test R@1 | 0.187158 | **0.198388** | +6.00% 相对 |
+| 合并 test R@5 | 0.409534 | 0.413467 | +0.39 pt |
+| 合并 test R@10 | 0.499925 | 0.502033 | +0.21 pt |
+
+分城市 test：NYC MRR 0.276605→0.285533、TKY 0.295036→0.303216。
+配对 Wilcoxon 的合并 p 值极小（<1e-300）。这是目前所有附加实验中
+对 R@1 提升最大的一条；它需要同时保存两个 HYBRID 模型，是否并入
+最终 12 方法/提交包需另行决定。当前主提交包仍使用 base HYBRID。

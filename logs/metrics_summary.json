@@ -127,10 +127,10 @@
       "method": "HYBRID",
       "n": 113893,
       "candidate_recall": 0.7468,
-      "recall_at_1": 0.1872,
-      "recall_at_5": 0.4095,
-      "recall_at_10": 0.4999,
-      "mrr": 0.2899
+      "recall_at_1": 0.1984,
+      "recall_at_5": 0.4135,
+      "recall_at_10": 0.502,
+      "mrr": 0.2983
     }
   ]
 }

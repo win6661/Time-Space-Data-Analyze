@@ -296,7 +296,9 @@ class HybridRouteTests(unittest.TestCase):
             if not isinstance(node, ast.FunctionDef):
                 continue
             if node.name not in ("train_hybrid", "score_hybrid_split",
-                                 "hybrid_features"):
+                                 "hybrid_features", "hybrid_score_matrix",
+                                 "rrf_hybrid_scores",
+                                 "predict_hybrid_rrf_split"):
                 continue
             names = {n.id for n in ast.walk(node)
                      if isinstance(n, ast.Name)}
