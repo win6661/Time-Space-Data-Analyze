@@ -220,3 +220,15 @@ print("候选数", len(cands), "真值是否在候选", true in cands)
 > 对训练窗口内早期实例不是严格逐时刻因果；val/test 中也有少量 `query_time`
 > 早于训练窗口结束的实例（数量见报告 §3.4）。V1/LR 不是严格逐时刻因果，
 > V2（`full`）/HYBRID/STRONG 不含 `tbin`；详见 `docs/LEAKAGE_CHECK.md`。
+
+---
+
+## 9. 最终提交包
+
+- 路径：`C:\Users\lenovo\Desktop\时空数据分析与挖掘\提交物\coursework_v1.4.zip`
+- 构建 commit：`ae02f09`
+- 字节数：`69,997,854`（66.76 MB）
+- 条目数：`169`
+- SHA256：`CFB19CA362C844552EF1BD8ACD4313CA7EAC2D36DEBD0E540D47D74D58AAA47A`
+- 独立校验文件：`提交物\coursework_v1.4.sha256.txt`
+- 本记录在打包后补写；包内本文件为打包时版本。
