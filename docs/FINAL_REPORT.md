@@ -2,7 +2,7 @@
 
 **课题**：基于时空签到数据的下一地点推荐（Next-POI Recommendation）
 **数据集**：Foursquare 全球签到数据集 TSMC2014（纽约 NYC / 东京 TKY）
-**版本**：v1.5（2026-12-19）
+**版本**：v1.5（2026-12-19；2026-12-20 追加附录 B）
 **报告撰写**：成员 4（评测、显著性检验与报告线）
 
 > **数字口径声明**：本报告的指标与实验结果数值均取自工作区 `outputs/`（或本地 `logs/`）下由脚本实际运行产生的文件，
@@ -380,6 +380,8 @@ $$s(u, c) = \text{MLP}\big([\, h_u \,\Vert\, \phi(c)\,]\big)$$
 **训练与选择纪律**：标准化常数来自 train；重排器权重在 val 上选；**test 只评估一次**。
 诚实标注：TKY 训练使用了 `--max-train 100000` 的子采样（时间预算），
 采样方式记录在 `logs/strong_hybrid_TKY.json`。
+训练端另实现了可选的 FGM 对抗训练（对 GRU 历史 token 的 venue embedding 做扰动）；
+配置项 `fgm_eps` 默认 0，**主结果不使用**；探索性结果见附录 B。
 
 **实测结果**（`outputs/strong_hybrid_grid.csv`）：
 
@@ -1152,3 +1154,45 @@ python -c "import pandas as pd; print(pd.read_csv('outputs/metrics_pooled_test.c
 | §5.4.5 蒸馏 / 融合 | `outputs/strong_ablation.csv`、`outputs/strong_pooled_test.csv`（辅助表）、`outputs/strong_ensemble_grid.csv` |
 | §5.5 显著性 | `outputs/significance_tests.csv`（1,640 行）、`outputs/significance_summary.md` |
 | §4.4 / §11.3 耗时 | `outputs/*.csv` 的 `wall_sec` 列、`logs/run_final_bash_r4_time.log` |
+
+---
+
+## 附录 B：附加实验（FGM、类别加权、候选 embedding）
+
+> 本附录是主结果冻结后的探索性实验；**主表 12 个方法仍为当前 base HYBRID**。
+> 除 FGM 的可选训练开关外，类别加权/候选 embedding 的实验脚本与逐次产物
+> 不随最终提交包分发；这里记录结论与数字，避免与主结果混淆。
+
+### B.1 FGM 对抗训练
+
+在相同候选集、特征、数据预算（NYC 全量 train、TKY 100k）和随机种子下，
+对 HYBRID 的 GRU 历史 token embedding 做 FGM 扰动，掩码位置不扰动。
+`fgm_eps=0.2` 的 val/test 结果如下：
+
+| 指标 | base HYBRID | FGM ε=0.2 | 变化 |
+|---|---:|---:|---:|
+| 合并 val MRR | 0.285400 | 0.287045 | +0.58% 相对 |
+| 合并 val R@1 / R@5 / R@10 | 0.185287 / 0.400138 / 0.487661 | 0.187257 / 0.402624 / 0.489141 | 均小幅上升 |
+| 合并 test MRR | 0.289919 | 0.291496 | +0.54% 相对 |
+| 合并 test R@1 / R@5 / R@10 | 0.187158 / 0.409534 / 0.499925 | 0.188747 / 0.410640 / 0.501146 | 均小幅上升 |
+| 合并 test p(Wilcoxon) | — | — | 3.09e-14 |
+
+分城市 test MRR：NYC 0.276605→0.278429（p=0.054），TKY 0.295036→0.296519
+（p=1.64e-15）。`fgm_eps=0.5` 的 val MRR 同为 0.287045，但 R@5/R@10 略低，
+因此附加实验采用 0.2。FGM 是可选正则，**默认关闭**；若启用需重跑 HYBRID 并
+更新下游指标，主提交包未采用该替换。
+
+### B.2 venue 类别加权
+
+按训练集目标地点频率的 $-\alpha$ 次幂给每个训练实例加权（均值归一化为 1）。
+α=0.5 时，venue_cold MRR 明显上升（NYC 0.057238→0.078489、
+TKY 0.016950→0.034174），但整体 val MRR 明显下降
+（NYC 0.262974→0.248532、TKY 0.293978→0.240938）。这是"冷门地点专用"
+与"整体指标"之间的 trade-off，不能作为主 HYBRID 的替代；α=0.25 仍下降
+（合并 val MRR 0.273861）。相关代码与逐次产物不随最终提交包分发。
+
+### B.3 候选 venue embedding
+
+在 HYBRID 的 MLP 输入中额外拼接候选 venue embedding；合并 val MRR
+0.285400→0.284136，R@1 0.185287→0.186044，venue_cold MRR 0.034740→0.038085。
+整体 MRR/R@5/R@10 未提升，因此不采用；该实验也未在 test 上继续评估。

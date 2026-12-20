@@ -60,6 +60,11 @@ Python，请改用 Git Bash 或 PowerShell 脚本；若执行策略阻止脚本�
 `tests/_openmp_env.py` 完成，并由每个测试模块作为**第一个导入**引入
 （回归测试见 `tests/test_openmp_env.py`）。
 
+**可选 FGM**：HYBRID 训练支持 `fgm_eps` 可选开关（默认 0，主结果不变）；
+实验版本可通过 `python src/step9_strong.py hybrid --city NYC --fgm-eps 0.2`
+启用。开启后会重跑并覆盖 HYBRID 的主输出，建议在独立副本中执行；实验结论见
+报告附录 B。类别加权/候选 embedding 的实验脚本与逐次产物不随最终 ZIP 分发。
+
 仓库只分发 `data/final/*.csv.gz`，**不含**原始数据与未压缩 CSV；`run_final.sh` 会先调用 `src/step0_bootstrap.py` 从压缩接口重建 `data/processed`、`data/splits` 和候选集。原始数据下载与放置方式见 `docs/DATA_AUDIT.md`。若从原始 CSV 重建，请先运行 `src/step2_build.py`；`step0`/`run_final` 默认仍以 `data/final/*.csv.gz` 为接口，更新原始数据后需要同步重新压缩 `data/final` 的四个接口表（`tools/pack_outputs.py` 自动打包 `venues.csv`、`v1_predictions*.csv` 与 `hybrid_predictions*.csv`，四个接口表需手动压缩）。
 
 ## 文档导航

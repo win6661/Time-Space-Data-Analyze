@@ -2,6 +2,15 @@
 
 记录每个版本"改了什么、为什么改、影响了哪些文件与数字"。由**交付方**维护；接收方只读。
 
+## v1.5 追加 — 2026-12-20 · 可选 FGM 与附加实验
+
+- `src/step9_strong.py` 的 HYBRID 训练增加可选 FGM 对抗训练（GRU 历史 token
+  embedding 扰动，`--fgm-eps`）；`HYBRID_CFG["fgm_eps"]` 默认 0，主结果不变。
+- 报告新增附录 B：记录 FGM（ε=0.2，test MRR 0.2899→0.2915）、venue 类别加权
+  与候选 embedding 的探索性结论。
+- 类别加权/候选 embedding 的实验脚本、逐次结果与日志保留在 git 仓库，但通过
+  `.gitattributes export-ignore` 不进入最终提交 ZIP。
+
 ## v1.5 交付修订 — 2026-12-19 · 报告 / PPT / 讲稿与文档一致性
 
 - 新增最终报告、18 页汇报 PPT 与逐页讲稿；`requirements.txt` 补上实际使用的 `scipy`，

@@ -3,6 +3,10 @@
 > 探索性实验，**未并入最终 12 方法主结果**；实验脚本、val/test 结果与
 > checkpoint 均与主包隔离。最终提交包仍为 coursework_v1.4.zip（SHA256 以
 > `提交物/coursework_v1.4.sha256.txt` 为准）。
+>
+> 后续处理：FGM 已作为可选训练开关加入 `src/step9_strong.py`（默认 `fgm_eps=0`，
+> 主结果不变）；本文件与类别加权/候选 embedding 的实验脚本和产物按小组要求
+> 只保留在 git 仓库，通过 `.gitattributes export-ignore` 不进入最终提交 ZIP。
 
 ## 1. 实验设置
 

@@ -1908,7 +1908,8 @@ def hybrid_features(store: FeatStore, idx: np.ndarray) -> np.ndarray:
 
 HYBRID_CFG = dict(emb_dim=64, hidden_dim=64, n_layers=1, hist_len=30,
                   use_time_gap=False, batch_size=256, lr=1e-3, epochs=4,
-                  seed=20261217, mlp_hidden=64, dropout=0.1, weight_decay=0.0)
+                  seed=20261217, mlp_hidden=64, dropout=0.1,
+                  weight_decay=0.0, fgm_eps=0.0)
 
 
 def train_hybrid(city: str, cfg: dict, max_train: int | None = None,
@@ -1947,6 +1948,7 @@ def train_hybrid(city: str, cfg: dict, max_train: int | None = None,
     opt = torch.optim.Adam(model.parameters(), lr=cfg["lr"],
                             weight_decay=cfg.get("weight_decay", 0.0))
     bs = int(cfg["batch_size"])
+    fgm_eps = float(cfg.get("fgm_eps", 0.0))
     loss_curve = []
     for epoch in range(int(cfg["epochs"])):
         perm = rng.permutation(usable)
@@ -1959,15 +1961,52 @@ def train_hybrid(city: str, cfg: dict, max_train: int | None = None,
             g = torch.from_numpy(data["gaps"][idx])
             ln = torch.from_numpy(data["lengths"][idx])
             cm, m = S7.candidate_batch(pack, idx)
-            h = model.encode(v, g, ln)
             fx = hybrid_features(store, idx)
             fx = (fx - model.feat_mu.numpy()) / model.feat_sd.numpy()
             fx = torch.from_numpy(fx.astype(np.float32))
-            logits = model.score(h, torch.from_numpy(cm), fx)
-            logits = logits.masked_fill(~torch.from_numpy(m), -1e9)
-            loss = F.cross_entropy(logits, torch.from_numpy(true_pos[idx]))
+            cm_t = torch.from_numpy(cm)
+            mask_t = torch.from_numpy(m)
+            target = torch.from_numpy(true_pos[idx])
+
+            def forward_logits():
+                h = model.encode(v, g, ln)
+                logits = model.score(h, cm_t, fx)
+                return logits.masked_fill(~mask_t, -1e9)
+
+            captured = {}
+            capture_handle = None
+            if fgm_eps > 0:
+                def capture(module, inputs, output):
+                    output.retain_grad()
+                    captured["emb"] = output
+                    return output
+                capture_handle = model.gru.venue_emb.register_forward_hook(capture)
+
+            loss = F.cross_entropy(forward_logits(), target)
             opt.zero_grad()
             loss.backward()
+
+            if capture_handle is not None:
+                capture_handle.remove()
+                emb = captured.get("emb")
+                if emb is not None and emb.grad is not None:
+                    grad = emb.grad.detach()
+                    norm = grad.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+                    delta = (fgm_eps * grad / norm).detach()
+                    pos = torch.arange(delta.shape[1],
+                                       device=delta.device).unsqueeze(0)
+                    valid = (pos < ln.unsqueeze(1)).unsqueeze(-1)
+                    delta = delta * valid
+
+                    def add_fgm(module, inputs, output, delta=delta):
+                        return output + delta
+
+                    adv_handle = model.gru.venue_emb.register_forward_hook(add_fgm)
+                    try:
+                        loss_adv = F.cross_entropy(forward_logits(), target)
+                        loss_adv.backward()
+                    finally:
+                        adv_handle.remove()
             opt.step()
             total += float(loss.detach())
             nb += 1
@@ -2106,6 +2145,8 @@ def cmd_hybrid(args) -> int:
             if key not in cfg:
                 raise SystemExit(f"unknown config key: {key}")
             cfg[key] = type(cfg[key])(value)
+        if getattr(args, "fgm_eps", None) is not None:
+            cfg["fgm_eps"] = float(args.fgm_eps)
         if args.epochs is not None:
             cfg["epochs"] = int(args.epochs)
         t0 = time.time()
@@ -2139,7 +2180,9 @@ def cmd_hybrid(args) -> int:
                          test_recall_at_10=round(met_test["recall_at_10"], 6),
                          wall_sec=wall_val,
                          note="GRU user vector + strictly causal candidate "
-                              "features -> MLP reranker"))
+                              "features -> MLP reranker"
+                              + (f"; FGM eps={cfg['fgm_eps']}"
+                                 if cfg.get("fgm_eps", 0.0) > 0 else "")))
         pd.DataFrame(rows).to_csv(path, index=False)
         save_json(dict(city=city, route="E", config=cfg,
                        val_mrr=met_val["mrr"], test_mrr=met_test["mrr"],
@@ -2499,6 +2542,8 @@ def main(argv=None) -> int:
     h.add_argument("--config", action="append")
     h.add_argument("--epochs", type=int)
     h.add_argument("--max-train", dest="max_train", type=int)
+    h.add_argument("--fgm-eps", dest="fgm_eps", type=float,
+                   help="optional FGM embedding perturbation; 0 disables")
     h.set_defaults(func=cmd_hybrid)
 
     eh = sub.add_parser("export-hybrid",

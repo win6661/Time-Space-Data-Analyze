@@ -51,6 +51,14 @@ class RunFinalWiringTests(unittest.TestCase):
     def test_tky_hybrid_keeps_the_published_subsample(self):
         for name in ("run_final.sh", "run_final.ps1"):
             self.assertIn("hybrid --city TKY --max-train 100000", _read(name), name)
+        # FGM is an optional add-on: it must stay off in the published run,
+        # while the code supports enabling it explicitly for experiments.
+        src = _read(os.path.join("src", "step9_strong.py"))
+        self.assertIn("fgm_eps=0.0", src)
+        self.assertIn("--fgm-eps", src)
+        self.assertIn("register_forward_hook(capture)", src)
+        for name in ("run_final.sh", "run_final.ps1"):
+            self.assertNotIn("--fgm-eps", _read(name), name)
 
     def test_ensemble_grid_preserves_the_other_city(self):
         src = _read(os.path.join("src", "step9_strong.py"))
