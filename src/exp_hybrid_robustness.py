@@ -41,6 +41,7 @@ CONFIGS = {
     "cw05_fgm02": dict(alpha=0.5, fgm_eps=0.2, cand_emb=False),
     "cw025_fgm02": dict(alpha=0.25, fgm_eps=0.2, cand_emb=False),
     "candemb": dict(alpha=0.0, fgm_eps=0.0, cand_emb=True),
+    "full": dict(alpha=0.0, fgm_eps=0.0, cand_emb=False),
 }
 
 
