@@ -245,7 +245,7 @@ $$\Delta W_q = \frac{\alpha}{r} B_q A_q, \qquad
 （route = D）。表中同时记录**可训练参数量**与**总参数量**，用于回答
 "LoRA 是否值得"。
 
-**三行干净对照（NYC，同一输入、同��� listwise 目标、同一 4 epoch 预算）**：
+**三行干净对照（NYC，同一输入、同一 listwise 目标、同一 4 epoch 预算）**：
 
 | 城市 | 变体 | 可训练参数 | 总参数 | val MRR | val R@1 | val R@5 | 4-epoch 训练 loss |
 |---|---|---|---|---|---|---|---|

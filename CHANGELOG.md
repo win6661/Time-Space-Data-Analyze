@@ -9,6 +9,9 @@
 - 文档一致性审计修正：12 方法计数与基线定义、显著性主判据表述、§5.3 的 Holm p 值、
   TKY deep-ensemble 组合数（693）、`z_pop` 比例顺序、地点类目数、蒸馏 val/test 标注、
   特征组消融趋势、夏季签到趋势、冷桶结论等。
+- 修正数据分布描述：TKY 并非"更分散/人均签到少"，实际是人均签到更多
+  （249 vs 209）、头部地点和交通类目更集中（Train Station 35.0% vs NYC Bar 7.0%）；
+  补充类目 ID 400/385 与清洗后 category_name 251/247 的计数差异。
 - 复现链路修复：`run_final` 补 `snapshot --force`、`features --split train,val,test`、
   STRONG 发布网格（权重 0.25/0.5/1/2/4、k 10/30/60、refine）和 TKY HYBRID
   `--max-train 100000`；修复 `strong_ensemble_grid.csv` 覆盖另一城市、V2 最终选择
